@@ -1,0 +1,15 @@
+node_modules
+.next
+out
+.env
+.env.local
+.env.*.local
+data/
+firebase-service-account.json
+*.log
+.DS_Store
+
+
+
+
+

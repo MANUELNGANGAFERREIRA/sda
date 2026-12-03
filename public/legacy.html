@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="pt-AO">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <meta name="theme-color" content="#002E64">
+    <title>SDA | Sistema Digital de Autoescola</title>
+    <meta name="description" content="Portal do Sistema Digital de Autoescola (SDA): consulta de pautas de exames de condução e gestão de alunos para escolas de condução em Angola.">
+    <meta name="author" content="SDA">
+    <link rel="icon" type="image/svg+xml" href="/assets/sda-icon.svg">
+    <link rel="apple-touch-icon" href="/assets/sda-logo.png">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="SDA">
+    <meta property="og:locale" content="pt_AO">
+    <meta property="og:title" content="SDA | Sistema Digital de Autoescola">
+    <meta property="og:description" content="Consulta de pautas e gestão de alunos do Sistema Digital de Autoescola.">
+    <meta property="og:url" content="__SDA_OG_URL__">
+    <meta property="og:image" content="__SDA_OG_IMAGE__">
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:width" content="1250">
+    <meta property="og:image:height" content="1250">
+    <meta property="og:image:alt" content="Logótipo do Sistema Digital de Autoescola">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:image" content="__SDA_OG_IMAGE__">
+
+    <!-- Ícones e tipo de letra -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css?family=Titillium+Web:300,400,600,700&display=swap" rel="stylesheet">
+    <!-- Bootstrap 5 + tema SDA -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/assets/sda.css">
+</head>
+
+<body class="homepage">
+
+<div class="top">
+    <div class="ticker" id="ticker" aria-live="off">
+        <span class="on">Consulte a sua pauta com o número do BI — sem necessidade de iniciar sessão</span>
+        <span>Escolas de condução: registe a sua escola e publique as pautas de exame</span>
+    </div>
+
+    <header class="site-header">
+        <div class="container-xxl">
+            <nav class="navbar navbar-expand-xl navbar-dark">
+                <a class="navbar-brand" href="/" data-link>
+                    <div class="logo-composition">
+                        <img src="/assets/autoescolas-angola.png" alt="Autoescolas de Angola">
+                        <span class="domain">
+                            <span><span class="domain-name">SDA</span><span class="domain-tld">.com</span></span>
+                            <span class="domain-full">Sistema Digital de Autoescola</span>
+                        </span>
+                    </div>
+                </a>
+                <button class="navbar-toggler d-xl-none" type="button" data-bs-toggle="collapse" data-bs-target="#collapsibleNavId" aria-controls="collapsibleNavId" aria-expanded="false" aria-label="Abrir menu">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="collapse navbar-collapse" id="collapsibleNavId">
+                    <ul class="navbar-nav ms-auto mt-2 mt-lg-0 align-items-xl-center">
+                        <li class="nav-item"><a href="/sobre" data-link class="nav-link">Sobre</a></li>
+                        <li class="nav-item"><a href="/servicos" data-link class="nav-link">Serviços</a></li>
+                        <li class="nav-item"><a href="/perguntas-frequentes" data-link class="nav-link">Perguntas frequentes</a></li>
+                        <li class="nav-item"><a href="/termos" data-link class="nav-link">Termos</a></li>
+                        <li class="nav-item"><a href="/contactos" data-link class="nav-link">Contactos</a></li>
+                        <li class="nav-item dropdown ms-xl-2 mt-3 mt-xl-0 icons-topo">
+                            <a href="#" class="nav-link dropdown-toggle" role="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Área reservada" id="user-menu-toggle">
+                                <i class="fa fa-user-circle"></i>
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-end" id="user-menu"></ul>
+                        </li>
+                    </ul>
+                </div>
+            </nav>
+        </div>
+    </header>
+</div>
+
+<main id="app">
+
+    <!-- ================= INÍCIO ================= -->
+    <section class="page" data-route="/">
+        <section class="full-banner">
+            <div class="container-xl">
+                <div class="row">
+                    <div class="col-lg-8">
+                        <p class="eyebrow">Serviços digitais · Angola</p>
+                        <h1>Consulta de pautas e gestão de alunos de forma simples e digital</h1>
+                        <p class="lead-copy">Acompanhe a sua situação na autoescola, consulte pautas publicadas e aceda aos serviços oficiais do Sistema Digital de Autoescola.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="box-search" id="consulta">
+            <div class="container-xl">
+                <form id="hero-consult-form" autocomplete="off">
+                    <div class="search">
+                        <p>Consulte a sua situação com o número do Bilhete de Identidade — sem necessidade de iniciar sessão</p>
+                        <div class="input-group mt-3 mb-2">
+                            <input id="hero-student-bi" type="text" maxlength="40" class="form-control" placeholder="Digite aqui o número do BI…" required aria-label="Número do Bilhete de Identidade">
+                            <button class="btn btn-outline" type="submit" aria-label="Pesquisar situação" title="Pesquisar"><i class="fa fa-magnifying-glass fa-lg"></i></button>
+                        </div>
+                    </div>
+                </form>
+                <div id="hero-student-result"></div>
+            </div>
+        </section>
+
+        <section class="box-register">
+            <div class="container-xl">
+                <h2>Primeira vez? Registe-se</h2>
+                <p class="sub">Perca 2 minutos para fazer o seu registo e poupe muito tempo</p>
+                <div class="row g-3 mt-2">
+                    <div class="col-lg-6">
+                        <div class="item">
+                            <img class="cover" src="/assets/portal-aluno.jpg" alt="Alunos e formandos" loading="lazy">
+                            <div class="box-info">
+                                <div class="ico"><i class="fa fa-user-graduate"></i></div>
+                                <div class="info">
+                                    <h3>Portal do Aluno</h3>
+                                    <h4>Crie a sua área pessoal com os seus dados para acompanhar inscrições, documentos e pautas sem voltar a introduzir o BI.</h4>
+                                    <div class="actions">
+                                        <a href="/aluno/registar" data-link class="btn btn-sm btn-primary">Registar agora</a>
+                                        <a href="/aluno/entrar" data-link class="btn btn-sm btn-outline-primary">Já tenho conta</a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-6">
+                        <div class="item">
+                            <img class="cover" src="/assets/escola-conducao.jpg" alt="Carro vermelho de escola de condução" loading="lazy">
+                            <div class="box-info">
+                                <div class="ico"><i class="fa fa-car-side"></i></div>
+                                <div class="info">
+                                    <h3>Escola de condução</h3>
+                                    <h4>Área reservada para registar pautas, gerir novos alunos e publicar resultados no Portal do Aluno.</h4>
+                                    <div class="actions">
+                                        <a href="/escola/registar" data-link class="btn btn-sm btn-primary">Registar escola</a>
+                                        <a href="/escola/entrar" data-link class="btn btn-sm btn-outline-primary">Iniciar sessão</a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="services">
+            <div class="container-xl">
+                <div class="row g-4 align-items-center">
+                    <div class="col-lg-2"><h2>Serviços mais pesquisados</h2></div>
+                    <div class="col-lg-2 col-6"><a class="item outline" href="/#consulta" data-link><i class="fa fa-magnifying-glass"></i><span>Consultar pauta</span></a></div>
+                    <div class="col-lg-2 col-6"><a class="item outline" href="/aluno/registar" data-link><i class="fa fa-user-plus"></i><span>1ª vez</span></a></div>
+                    <div class="col-lg-2 col-6"><a class="item outline" href="/aluno/entrar" data-link><i class="fa fa-id-card"></i><span>Portal do Aluno</span></a></div>
+                    <div class="col-lg-2 col-6"><a class="item outline" href="/escola/entrar" data-link><i class="fa fa-school"></i><span>Área da Escola</span></a></div>
+                    <div class="col-lg-2 col-12"><a class="item all" href="/servicos" data-link><i class="fa fa-list"></i><span>Todos os serviços</span></a></div>
+                </div>
+            </div>
+        </section>
+
+        <section class="ad-zone hidden" id="ad-banners" aria-label="Publicidade"></section>
+
+        <section class="about">
+            <div class="container-xl">
+                <div class="box-about">
+                    <div class="row align-items-center g-4">
+                        <div class="col-lg-7">
+                            <h2>Sobre o SDA</h2>
+                            <p class="mt-3">O Sistema Digital de Autoescola é uma plataforma de consulta de pautas e de apoio às escolas de condução. As escolas registam e publicam as pautas de exame; os alunos consultam a sua situação com o número do BI, de forma rápida e sem deslocações.</p>
+                            <a href="/sobre" data-link class="btn btn-light mt-2">Saber mais</a>
+                        </div>
+                        <div class="col-lg-5">
+                            <div class="badge-logo"><img src="/assets/sda-logo.png" alt="Logótipo do Sistema Digital de Autoescola"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="ad-zone hidden" id="ad-slot-middle" aria-label="Publicidade"></section>
+
+        <section class="articles">
+            <div class="container-xl">
+                <div class="row align-items-end">
+                    <div class="col-lg-7">
+                        <h2>Como funciona</h2>
+                        <p class="sub mb-lg-0">Três passos simples para acompanhar a situação do aluno e das pautas de exame</p>
+                    </div>
+                    <div class="col-lg-5 text-lg-end mt-3 mt-lg-0">
+                        <a href="/perguntas-frequentes" data-link class="btn btn-primary">Perguntas frequentes</a>
+                    </div>
+                </div>
+                <div class="row mt-3 g-3">
+                    <div class="col-lg-4"><div class="item"><div class="n">1</div><h3>A escola regista a pauta</h3><p>A escola de condução cria a sua conta, regista os alunos inscritos e lança as pautas de exame, manualmente ou a partir de uma fotografia da pauta.</p></div></div>
+                    <div class="col-lg-4"><div class="item"><div class="n">2</div><h3>A pauta é publicada</h3><p>Antes de publicar, a escola confirma que os dados provêm de uma pauta oficial e que está autorizada a divulgá-los.</p></div></div>
+                    <div class="col-lg-4"><div class="item"><div class="n">3</div><h3>O aluno consulta</h3><p>Com o número do BI, o aluno vê a data, o local e a hora do exame e se está apto, em análise ou com documentos devolvidos.</p></div></div>
+                </div>
+            </div>
+        </section>
+
+        <section class="ad-zone hidden" id="ad-slot-bottom" aria-label="Publicidade"></section>
+    </section>
+
+    <!-- ================= SOBRE ================= -->
+    <section class="page container-xl" data-route="/sobre">
+        <nav class="breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="/" data-link>Home</a></li><li class="breadcrumb-item active">Sobre</li></ol></nav>
+        <h1 class="page-title">Sobre o SDA</h1>
+        <div class="row g-4 mb-5">
+            <div class="col-lg-8 prose">
+                <p class="page-lead">O Sistema Digital de Autoescola (SDA) é uma plataforma de consulta de pautas e de apoio à gestão das escolas de condução em Angola.</p>
+                <h2>O que fazemos</h2>
+                <p>As escolas de condução registam os seus alunos, lançam as pautas de exame e decidem quando as publicar. Os alunos consultam a sua situação — data, local e hora do exame, aptidão e estado dos documentos — com o número do Bilhete de Identidade ou na sua área pessoal.</p>
+                <h2>Missão</h2>
+                <p>Reduzir deslocações e filas, dar clareza ao aluno sobre a sua situação e facilitar o trabalho administrativo das escolas, num único portal digital.</p>
+                <h2>Quem é responsável pela informação</h2>
+                <p>Os dados de alunos são publicados pelas escolas. O SDA funciona apenas como plataforma de consulta e não é a fonte original da informação. Consulte os <a href="/termos" data-link><u>Termos e condições</u></a>.</p>
+            </div>
+            <div class="col-lg-4"><div class="info-card text-center"><img src="/assets/sda-logo.png" alt="Logótipo do SDA" class="img-fluid mb-3" style="max-width:260px"><p>Sistema Digital de Autoescola</p></div></div>
+        </div>
+    </section>
+
+    <!-- ================= SERVIÇOS ================= -->
+    <section class="page container-xl" data-route="/servicos">
+        <nav class="breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="/" data-link>Home</a></li><li class="breadcrumb-item active">Serviços</li></ol></nav>
+        <h1 class="page-title">Serviços</h1>
+        <p class="page-lead mb-4">Escolha o perfil adequado para continuar.</p>
+        <div class="row g-3 mb-5">
+            <div class="col-md-6 col-xl-4"><div class="info-card"><i class="fa-solid fa-magnifying-glass"></i><h3>Consulta rápida por BI</h3><p class="mb-3">Veja a sua situação e as pautas publicadas sem iniciar sessão.</p><a href="/#consulta" data-link class="btn btn-sm btn-primary pill">Consultar agora</a></div></div>
+            <div class="col-md-6 col-xl-4"><div class="info-card"><i class="fa-solid fa-user-graduate"></i><h3>Portal do Aluno</h3><p class="mb-3">Área pessoal para acompanhar inscrições, documentos e pautas sem voltar a introduzir o BI.</p><a href="/aluno/entrar" data-link class="btn btn-sm btn-primary pill">Entrar</a> <a href="/aluno/registar" data-link class="btn btn-sm btn-outline-primary pill">Registar</a></div></div>
+            <div class="col-md-6 col-xl-4"><div class="info-card"><i class="fa-solid fa-school"></i><h3>Área da Escola</h3><p class="mb-3">Registe pautas, gira novos alunos e publique resultados no Portal do Aluno.</p><a href="/escola/entrar" data-link class="btn btn-sm btn-primary pill">Entrar</a> <a href="/escola/registar" data-link class="btn btn-sm btn-outline-primary pill">Registar escola</a></div></div>
+            <div class="col-md-6 col-xl-4"><div class="info-card"><i class="fa-solid fa-camera"></i><h3>Leitor de pautas por IA</h3><p>Reservado às escolas: leitura de uma fotografia da pauta para preencher os dados dos alunos, sempre com confirmação antes de publicar.</p></div></div>
+            <div class="col-md-6 col-xl-4"><div class="info-card"><i class="fa-solid fa-user-plus"></i><h3>Novos alunos</h3><p>Registo manual dos alunos inscritos na escola e decisão sobre o início das aulas de condução.</p></div></div>
+            <div class="col-md-6 col-xl-4"><div class="info-card"><i class="fa-solid fa-circle-question"></i><h3>Perguntas frequentes</h3><p class="mb-3">Respostas às dúvidas mais comuns sobre registo, código da escola e consulta.</p><a href="/perguntas-frequentes" data-link class="btn btn-sm btn-outline-primary pill">Ver perguntas</a></div></div>
+        </div>
+    </section>
+
+    <!-- ================= PERGUNTAS FREQUENTES ================= -->
+    <section class="page container-xl" data-route="/perguntas-frequentes">
+        <nav class="breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="/" data-link>Home</a></li><li class="breadcrumb-item active">Perguntas frequentes</li></ol></nav>
+        <h1 class="page-title">Perguntas frequentes</h1>
+        <div class="accordion mb-5" id="faq" style="max-width:900px">
+            <div class="accordion-item"><h2 class="accordion-header"><button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#f1">Como consulto a minha pauta?</button></h2><div id="f1" class="accordion-collapse collapse show" data-bs-parent="#faq"><div class="accordion-body">Na página inicial, escreva o número do seu Bilhete de Identidade no campo de pesquisa. Não precisa de iniciar sessão.</div></div></div>
+            <div class="accordion-item"><h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#f2">Não aparece nenhum registo. O que devo fazer?</button></h2><div id="f2" class="accordion-collapse collapse" data-bs-parent="#faq"><div class="accordion-body">Confirme o número do BI. Se estiver correcto, contacte a sua escola de condução: só aparecem as pautas que a escola já publicou.</div></div></div>
+            <div class="accordion-item"><h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#f3">O que é o código da escola?</button></h2><div id="f3" class="accordion-collapse collapse" data-bs-parent="#faq"><div class="accordion-body">É um código único gerado quando a escola se regista (por exemplo, SDA-NOVA-4F2A). O aluno precisa dele para criar a conta no Portal do Aluno; deve pedi-lo à sua escola de condução.</div></div></div>
+            <div class="accordion-item"><h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#f4">Quem é responsável pelos dados publicados?</button></h2><div id="f4" class="accordion-collapse collapse" data-bs-parent="#faq"><div class="accordion-body">A escola que os publica. O SDA funciona apenas como plataforma de consulta e não é a fonte original da informação.</div></div></div>
+            <div class="accordion-item"><h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#f5">Onde ficam guardados os dados?</button></h2><div id="f5" class="accordion-collapse collapse" data-bs-parent="#faq"><div class="accordion-body">Num servidor seguro do SDA (base de dados Firestore, da Google). As senhas nunca são guardadas em texto: ficam protegidas com um algoritmo próprio para senhas. Use «Exportar JSON» na Área da Escola se quiser uma cópia das pautas.</div></div></div>
+            <div class="accordion-item"><h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#f7">Como funcionam os créditos e o pagamento?</button></h2><div id="f7" class="accordion-collapse collapse" data-bs-parent="#faq"><div class="accordion-body">As escolas compram créditos (quanto mais créditos, maior o desconto). Gasta 1 crédito: publicar a pauta de um aluno (só da primeira vez), autorizar um aluno a iniciar as aulas práticas e aceitar o pedido de vinculação de um aluno. Editar ou eliminar registos é grátis. O pagamento é obrigatoriamente pela app MULTICAIXA Express, para o telemóvel Express ou o IBAN indicados, e envia-se o PDF original do comprovativo (data até 30 dias). Só aceitamos comprovativos do MULTICAIXA Express: não aceitamos outras apps ou bancos, capturas de ecrã, fotografias nem PDFs editados. Pode haver planos gratuitos, sem pagamento, com data de expiração.</div></div></div>
+            <div class="accordion-item"><h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#f6">Como contacto o SDA?</button></h2><div id="f6" class="accordion-collapse collapse" data-bs-parent="#faq"><div class="accordion-body">Pela página de <a href="/contactos" data-link>Contactos</a>, por e-mail ou telefone.</div></div></div>
+        </div>
+    </section>
+
+    <!-- ================= CONTACTOS ================= -->
+    <section class="page container-xl" data-route="/contactos">
+        <nav class="breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="/" data-link>Home</a></li><li class="breadcrumb-item active">Contactos</li></ol></nav>
+        <h1 class="page-title">Contactos</h1>
+        <div class="row g-3 mb-5" style="max-width:900px">
+            <div class="col-md-6"><div class="info-card"><i class="fa-solid fa-envelope"></i><h3>E-mail</h3><p><a href="mailto:fazerobemfazbem365@gmail.com">fazerobemfazbem365@gmail.com</a></p></div></div>
+            <div class="col-md-6"><div class="info-card"><i class="fa-solid fa-phone"></i><h3>Telefone</h3><p><a href="tel:+244942071956">942 071 956</a></p></div></div>
+        </div>
+    </section>
+
+    <!-- ================= TERMOS ================= -->
+    <section class="page container-xl" data-route="/termos">
+        <nav class="breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="/" data-link>Home</a></li><li class="breadcrumb-item active">Termos e condições</li></ol></nav>
+        <h1 class="page-title">Termos e condições</h1>
+        <div class="prose mb-5" style="max-width:900px">
+            <div class="notice mb-4"><strong>Resumo</strong>Os dados de alunos são publicados pelas escolas. O SDA funciona apenas como plataforma de consulta; a escola é responsável pelo conteúdo que publica.</div>
+            <h2>1. Objecto</h2>
+            <p>Estes termos regulam a utilização do portal Sistema Digital de Autoescola (SDA), que permite às escolas de condução registar e publicar pautas e aos alunos consultar a sua situação.</p>
+            <h2>2. Papel do SDA</h2>
+            <p>O SDA disponibiliza apenas a ferramenta de consulta. Não é a fonte original da informação e não se responsabiliza por erros ou omissões nos dados publicados pelas escolas.</p>
+            <h2>3. Responsabilidade das escolas</h2>
+            <p>Ao publicar uma pauta, a escola confirma que os dados (nome e número de BI) provêm de uma pauta oficial de exame e que tem autorização para os divulgar. A escola é a única responsável pela exactidão, legitimidade e actualização do conteúdo que publica, incluindo os dados obtidos por leitura automática de fotografias, que devem ser confirmados antes de publicar.</p>
+            <h2>4. Consulta pelos alunos</h2>
+            <p>A consulta por número de BI mostra apenas pautas que a escola tenha publicado. A informação apresentada deve ser confirmada junto da escola de condução e dos serviços competentes.</p>
+            <h2>5. Contas e acesso</h2>
+            <p>Cada utilizador é responsável por manter confidenciais as suas credenciais e pela exactidão dos dados que introduz no registo.</p>
+            <h2>6. Dados pessoais</h2>
+            <p>As contas, os registos e as consultas ficam guardados num servidor seguro do SDA (base de dados Firestore). As senhas são protegidas e nunca guardadas em texto. Se o aluno tiver conta, o SDA envia-lhe e-mails de aviso quando a escola publica a sua pauta ou decide o pedido de aulas práticas. A escola deve tratar os dados dos alunos de acordo com a legislação aplicável.</p>
+            <h2>7. Alterações</h2>
+            <p>O SDA pode actualizar estes termos a qualquer momento. A utilização continuada do portal implica a aceitação da versão em vigor.</p>
+            <h2>8. Créditos e pagamentos</h2>
+            <p>As escolas usam créditos para as acções que geram avisos aos alunos: publicar a pauta de um aluno, autorizar um aluno a iniciar as aulas práticas e aceitar um pedido de vinculação (1 crédito cada). O preço por crédito e os descontos por quantidade são definidos pelo SDA. O pagamento é feito obrigatoriamente pela app MULTICAIXA Express, para o telemóvel Express ou o IBAN indicados na Área da Escola, e é confirmado com o PDF original do comprovativo gerado e assinado digitalmente pelo Express, com data até 30 dias e valor exacto. Só aceitamos comprovativos do MULTICAIXA Express; comprovativos de outras apps ou bancos, capturas de ecrã, fotografias e PDFs editados são rejeitados. Cada comprovativo só pode ser usado uma vez. Podem existir planos gratuitos, sem pagamento, com data de expiração: quando a data termina, o acesso gratuito fecha e o plano deixa de estar disponível.</p>
+            <h2>9. Vinculação de alunos</h2>
+            <p>O aluno que se regista com o código de uma escola só vê a sua situação depois de a escola aceitar o pedido de vinculação.</p>
+            <h2>10. Publicidade</h2>
+            <p>A página principal pode mostrar publicidade (banners e anúncios de redes de publicidade). Os anúncios são identificados como «Publicidade», não aparecem nas áreas da escola, do aluno ou de administração e correm isolados do resto do site, sem acesso às contas nem aos dados dos utilizadores. As redes de publicidade podem usar cookies próprios; o SDA não partilha com elas dados de contas, de alunos ou de pautas.</p>
+            <h2>11. Contactos</h2>
+            <p>Para questões sobre estes termos: <a href="mailto:fazerobemfazbem365@gmail.com">fazerobemfazbem365@gmail.com</a> · <a href="tel:+244942071956">942 071 956</a>.</p>
+        </div>
+    </section>
+
+    <!-- ================= ALUNO: ENTRAR ================= -->
+    <section class="page container-xl" data-route="/aluno/entrar">
+        <nav class="breadcrumbs"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="/" data-link>Home</a></li><li class="breadcrumb-item"><a href="/aluno/entrar" data-link>Área Reservada</a></li><li class="breadcrumb-item active">Portal do Aluno</li></ol></nav>
+        <h1 class="page-title">Portal do Aluno</h1>
+        <form id="student-login-form" class="form my-3" autocomplete="off">
+            <fieldset>
+                <legend>Introduza os seus dados de acesso</legend>
+                <label for="student-login-email">E-mail <span class="req">*</span></label>
+                <input id="student-login-email" type="email" maxlength="254" autocomplete="username" required>
+                <label for="student-login-password">Senha <span class="req">*</span></label>
+                <input id="student-login-password" type="password" autocomplete="current-password" required>
+                <p class="small mt-3 mb-0"><span class="req">*</span> <small>Campo de preenchimento obrigatório</small></p>
+                <p id="student-login-message" class="hidden form-msg err" role="status" aria-live="polite"></p>
+                <p class="mt-3 mb-0"><a href="/aluno/recuperar" data-link><u>Esqueceu a senha?</u></a></p>
+                <button type="submit" class="btn btn-primary submit" id="student-login-submit">Entrar</button>
+            </fieldset>
+        </form>
+        <div class="auth-switch">Primeira vez? <a href="/aluno/registar" data-link>Registe-se</a></div>
+        <a href="/" data-link class="voltar text-center">Voltar</a>
+    </section>
+
+    <!-- ================= ALUNO: REGISTAR ================= -->
+    <section class="page container-xl" data-route="/aluno/registar">
+        <nav class="breadcrumbs"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="/" data-link>Home</a></li><li class="breadcrumb-item"><a href="/aluno/entrar" data-link>Área Reservada</a></li><li class="breadcrumb-item active">Registo de Aluno</li></ol></nav>
+        <h1 class="page-title">Registo de Aluno</h1>
+        <form id="student-register-form" class="form my-3" autocomplete="off">
+            <fieldset>
+                <legend>Introduza os seus dados</legend>
+                <label for="student-name">Nome completo <span class="req">*</span></label>
+                <input id="student-name" type="text" maxlength="120" autocomplete="name" required>
+                <label for="student-bi">Nº Bilhete de Identidade <span class="req">*</span></label>
+                <input id="student-bi" type="text" maxlength="40" placeholder="Insira o número do seu BI" required>
+                <label for="student-school-code">Código da escola de condução <span class="req">*</span></label>
+                <input id="student-school-code" type="text" maxlength="32" placeholder="Ex.: SDA-NOVA-4F2A" required>
+                <span class="hint">Peça este código à sua escola de condução.</span>
+                <label for="student-phone">Telemóvel <small class="text-muted">(opcional)</small></label>
+                <input id="student-phone" type="tel" maxlength="30" autocomplete="tel" placeholder="+244999000999">
+                <label for="student-email">E-mail <span class="req">*</span></label>
+                <input id="student-email" type="email" maxlength="254" autocomplete="email" required>
+                <label for="student-password">Senha <span class="req">*</span></label>
+                <input id="student-password" type="password" minlength="8" autocomplete="new-password" required>
+                <span class="hint">Mínimo 8 caracteres, com letras e números.</span>
+                <label for="student-password2">Confirme senha <span class="req">*</span></label>
+                <input id="student-password2" type="password" minlength="8" autocomplete="new-password" required>
+                <div class="my-3">
+                    <input type="checkbox" id="student-terms" required>
+                    <label for="student-terms" class="inline">Ao prosseguir com o meu registo, informo que li e concordo com os <a href="/termos" data-link target="_blank"><u>Termos e condições</u></a> de registo e utilização deste portal. <span class="req">*</span></label>
+                </div>
+                <small><div class="notice mt-3"><strong>Depois do registo, peça à escola para o aceitar</strong>Só verá a sua situação quando a escola aceitar o seu pedido de vinculação. Se já pagou na escola, tem direito a ser aceite: vá à escola e diga «aceitem já o meu pedido!».</div>
+                <small><span class="req">*</span> Campo de preenchimento obrigatório</small>
+                <p id="student-register-message" class="hidden form-msg err" role="status" aria-live="polite"></p>
+                <button type="submit" class="btn btn-primary submit" id="student-register-submit">Submeter</button>
+            </fieldset>
+        </form>
+        <div class="auth-switch">Já tem conta? <a href="/aluno/entrar" data-link>Entrar</a></div>
+        <a href="/" data-link class="voltar text-center">Voltar</a>
+    </section>
+
+    <!-- ================= ALUNO: ÁREA PESSOAL ================= -->
+    <section class="page container-xl" data-route="/aluno" data-guard="student">
+        <nav class="breadcrumbs"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="/" data-link>Home</a></li><li class="breadcrumb-item active">Portal do Aluno</li></ol></nav>
+        <div class="student-welcome mt-3">
+            <div>
+                <p class="eyebrow">Área pessoal do candidato</p>
+                <h2 id="student-account-heading"></h2>
+                <p id="student-account-contact"></p>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <button id="student-profile-edit-open" type="button" class="student-logout">Editar perfil</button>
+                <button id="student-logout" type="button" class="student-logout">Terminar sessão</button>
+            </div>
+        </div>
+        <div id="student-profile-editor" class="hidden panel-box mt-4">
+            <div class="ph d-flex justify-content-between align-items-start gap-3"><div><h2>Editar perfil do aluno</h2><p>Mantenha os seus dados de contacto actualizados.</p></div><button id="student-profile-edit-close" type="button" class="btn btn-sm btn-secondary">Fechar</button></div>
+            <form id="student-profile-form" class="row g-3">
+                <div class="col-md-6"><label for="student-profile-name">Nome completo *</label><input id="student-profile-name" class="field" maxlength="120" required></div>
+                <div class="col-md-6"><label for="student-profile-email">E-mail *</label><input id="student-profile-email" type="email" class="field" maxlength="254" required></div>
+                <div class="col-md-6"><label for="student-profile-phone">Telemóvel</label><input id="student-profile-phone" type="tel" class="field" maxlength="30"></div>
+                <div class="col-md-6"><label for="student-profile-bi">BI associado à consulta</label><input id="student-profile-bi" class="field" readonly></div>
+                <div class="col-12"><label for="student-profile-school">Escola associada</label><input id="student-profile-school" class="field" readonly></div>
+                <div class="col-12"><p id="student-profile-message" class="hidden form-msg err" role="status" aria-live="polite"></p></div>
+                <div class="col-12 d-flex gap-2"><button type="submit" class="btn btn-primary">Guardar alterações</button><button id="student-profile-edit-cancel" type="button" class="btn btn-secondary">Cancelar</button></div>
+            </form>
+        </div>
+        <div id="student-account-result" class="student-dashboard-content"></div>
+        <p class="legal-line mb-5">A informação apresentada baseia-se nos dados publicados pela escola. O SDA é apenas uma plataforma de consulta; confirme sempre a informação junto da sua escola de condução.</p>
+    </section>
+
+    <!-- ================= ESCOLA: ENTRAR ================= -->
+    <section class="page container-xl" data-route="/escola/entrar">
+        <nav class="breadcrumbs"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="/" data-link>Home</a></li><li class="breadcrumb-item"><a href="/escola/entrar" data-link>Área Reservada</a></li><li class="breadcrumb-item active">Escola de condução</li></ol></nav>
+        <h1 class="page-title">Acesso da Escola</h1>
+        <form id="school-login-form" class="form my-3" autocomplete="off">
+            <fieldset>
+                <legend>Introduza os dados de acesso da escola</legend>
+                <label for="school-login-email">E-mail da escola <span class="req">*</span></label>
+                <input id="school-login-email" type="email" maxlength="180" autocomplete="username" required>
+                <label for="school-login-password">Senha <span class="req">*</span></label>
+                <input id="school-login-password" type="password" autocomplete="current-password" required>
+                <p class="small mt-3 mb-0"><span class="req">*</span> <small>Campo de preenchimento obrigatório</small></p>
+                <p id="school-login-message" class="hidden form-msg err" role="status" aria-live="polite"></p>
+                <p class="mt-3 mb-0"><a href="/escola/recuperar" data-link><u>Esqueceu a senha?</u></a></p>
+                <button type="submit" class="btn btn-primary submit" id="school-login-submit">Entrar</button>
+            </fieldset>
+        </form>
+        <div class="auth-switch">A sua escola ainda não está registada? <a href="/escola/registar" data-link>Registar escola</a></div>
+        <a href="/" data-link class="voltar text-center">Voltar</a>
+    </section>
+
+    <!-- ================= ESCOLA: REGISTAR ================= -->
+    <section class="page container-xl" data-route="/escola/registar">
+        <nav class="breadcrumbs"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="/" data-link>Home</a></li><li class="breadcrumb-item"><a href="/escola/entrar" data-link>Área Reservada</a></li><li class="breadcrumb-item active">Registo de Escola</li></ol></nav>
+        <h1 class="page-title">Registo de Escola de Condução</h1>
+        <form id="school-register-form" class="form my-3" autocomplete="off">
+            <fieldset>
+                <legend>Introduza os dados da escola</legend>
+                <label for="school-name">Nome da escola <span class="req">*</span></label>
+                <input id="school-name" type="text" maxlength="120" autocomplete="organization" required>
+                <label for="school-email">E-mail da escola <span class="req">*</span></label>
+                <input id="school-email" type="email" maxlength="180" autocomplete="username" required>
+                <label for="school-password">Senha <span class="req">*</span></label>
+                <input id="school-password" type="password" minlength="8" autocomplete="new-password" required>
+                <span class="hint">Mínimo 8 caracteres, com letras e números.</span>
+                <label for="school-password2">Confirme senha <span class="req">*</span></label>
+                <input id="school-password2" type="password" minlength="8" autocomplete="new-password" required>
+                <div class="notice mt-4">
+                    <strong>Aviso importante</strong>
+                    Ao publicar uma pauta, confirma que os dados (nome e BI) provêm de uma pauta oficial de exame e que tem autorização para os divulgar. A escola é a única responsável pelo conteúdo publicado. O SDA apenas disponibiliza a ferramenta de consulta.
+                </div>
+                <div class="my-3">
+                    <input type="checkbox" id="school-responsibility-accept" required>
+                    <label for="school-responsibility-accept" class="inline">Li e aceito que a escola é responsável pelos dados que publicar. <span class="req">*</span></label>
+                </div>
+                <div class="mb-3">
+                    <input type="checkbox" id="school-terms" required>
+                    <label for="school-terms" class="inline">Li e concordo com os <a href="/termos" data-link target="_blank"><u>Termos e condições</u></a> de registo e utilização deste portal. <span class="req">*</span></label>
+                </div>
+                <small><span class="req">*</span> Campo de preenchimento obrigatório</small>
+                <p id="school-register-message" class="hidden form-msg err" role="status" aria-live="polite"></p>
+                <button type="submit" class="btn btn-primary submit" id="school-register-submit">Submeter</button>
+            </fieldset>
+        </form>
+        <div class="auth-switch">Já tem conta? <a href="/escola/entrar" data-link>Entrar</a></div>
+        <a href="/" data-link class="voltar text-center">Voltar</a>
+    </section>
+
+    <!-- ================= ESCOLA: PAINEL ================= -->
+    <section class="page container-xl" data-route="/escola" data-guard="school">
+        <nav class="breadcrumbs"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="/" data-link>Home</a></li><li class="breadcrumb-item"><a href="/escola" data-link>Área Reservada</a></li><li class="breadcrumb-item active">Painel</li></ol></nav>
+        <div class="area-head">
+            <div><h1 class="school-title-slot">Administração da Escola</h1><p class="mb-0 text-muted">Gestão de pautas e alunos aptos para exame.</p></div>
+            <div class="d-flex flex-wrap align-items-center gap-2"><span class="hidden credits-chip" data-credits-chip></span> <span id="school-code-badge" class="hidden code-badge"></span><button id="school-profile-edit-open" type="button" class="btn btn-sm btn-outline-primary pill">Editar perfil</button></div>
+        </div>
+        <div class="area-nav">
+            <a href="/escola" data-link class="active">Painel</a>
+            <a href="/escola/novos-alunos" data-link>Novos alunos</a>
+            <a href="/escola/pedidos" data-link>Pedidos de alunos <span class="plan-pill hidden" data-links-pill></span></a>
+            <a href="/escola/avisos" data-link>Avisos pendentes <span class="plan-pill bad hidden" data-notices-pill></span></a>
+            <a href="/escola/plano" data-link>Créditos e pagamento <span class="plan-pill" data-plan-pill></span></a>
+            <button type="button" class="push school-logout-btn">Terminar sessão</button>
+        </div>
+        <div class="plan-lock hidden" data-plan-lock role="alert"><i class="fa-solid fa-lock"></i><div><strong>Sem créditos</strong><span data-plan-lock-text>Sem créditos. Compre créditos para ler pautas com IA e para publicar pautas, autorizar aulas práticas e aceitar pedidos de alunos.</span></div><a href="/escola/plano" data-link class="btn btn-sm btn-primary pill">Comprar créditos</a></div>
+
+        <div id="school-profile-editor" class="hidden panel-box">
+            <div class="ph d-flex justify-content-between align-items-start gap-3"><div><h2>Editar perfil da escola</h2><p>Actualize os dados de contacto da conta.</p></div><button id="school-profile-edit-close" type="button" class="btn btn-sm btn-secondary">Fechar</button></div>
+            <form id="school-profile-form" class="row g-3" style="max-width:640px">
+                <div class="col-12"><label for="school-profile-name">Nome da escola *</label><input id="school-profile-name" class="field" maxlength="120" required></div>
+                <div class="col-12"><label for="school-profile-email">E-mail da escola *</label><input id="school-profile-email" type="email" class="field" maxlength="180" required></div>
+                <div class="col-12"><label for="school-profile-code">Código que identifica a escola</label><input id="school-profile-code" class="field" readonly></div>
+                <div class="col-12"><p id="school-profile-message" class="hidden form-msg err" role="status" aria-live="polite"></p></div>
+                <div class="col-12 d-flex gap-2"><button type="submit" class="btn btn-primary">Guardar alterações</button><button id="school-profile-edit-cancel" type="button" class="btn btn-secondary">Cancelar</button></div>
+            </form>
+        </div>
+
+        <div class="row g-3 tags mb-4">
+            <div class="col-6 col-xl-3"><div class="tag"><i class="fa-solid fa-file-lines"></i><div><div class="num" id="stat-exams">0</div><div class="lbl">Registos de exames</div></div></div></div>
+            <div class="col-6 col-xl-3"><div class="tag"><i class="fa-solid fa-users"></i><div><div class="num" id="stat-students">0</div><div class="lbl">Publicados no portal</div></div></div></div>
+            <div class="col-6 col-xl-3"><div class="tag"><i class="fa-solid fa-circle-check"></i><div><div class="num" id="stat-approved">0</div><div class="lbl">Aptos para exame</div></div></div></div>
+            <div class="col-6 col-xl-3"><div class="tag"><i class="fa-solid fa-hourglass-half"></i><div><div class="num" id="stat-pending">0</div><div class="lbl">Em análise</div></div></div></div>
+        </div>
+
+        <div class="notice mb-4" role="note"><strong>Aviso importante sobre a publicação de pautas</strong>Antes de publicar, confirme que os nomes e números de BI provêm de uma pauta oficial e que a escola tem autorização para os divulgar. A escola é responsável pela exactidão e legitimidade dos dados publicados. O SDA disponibiliza apenas a ferramenta de consulta.</div>
+
+        <div class="panel-box" data-lockable>
+            <div class="ph"><h2>Leitor de pautas por IA</h2><p>Envie até 5 fotografias da pauta. São lidas uma a uma, para um resultado mais fiável.</p></div>
+            <label for="pauta-file" class="upload-zone">
+                <i class="fa-solid fa-camera d-block"></i>
+                <strong class="d-block">Seleccionar fotografias da pauta</strong>
+                <span class="text-muted small">Até 5 fotografias · JPG, PNG, WebP ou HEIC · máximo 10 MB cada</span>
+                <input id="pauta-file" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" multiple hidden>
+            </label>
+            <div id="image-preview-wrap" class="hidden mt-3"><div id="image-previews" class="row g-3"></div></div>
+
+            <div class="d-flex flex-wrap gap-2 mt-3">
+                <button id="process-ai" class="btn btn-primary" disabled><i class="fa-solid fa-wand-magic-sparkles me-1"></i> Ler com IA</button>
+                <button id="clear-image" class="btn btn-secondary">Limpar fotografias</button>
+            </div>
+
+            <div id="ai-progress" class="hidden mt-3" aria-live="polite">
+                <div class="d-flex justify-content-between gap-3 small mb-1"><span id="ai-progress-label">A preparar…</span><strong id="ai-progress-pct">0%</strong></div>
+                <div class="progress sda-progress" role="progressbar" aria-label="Progresso da leitura" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="ai-progress-bar" class="progress-bar"></div></div>
+            </div>
+            <div id="ai-status" class="hidden mt-3" role="status" aria-live="polite"></div>
+
+            <div id="ai-results" class="hidden mt-4">
+                <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-2">
+                    <div><h3 class="h6 fw-bold mb-1">Alunos lidos da pauta (<span id="ai-results-count">0</span>)</h3><p class="small text-muted mb-0">Reveja os dados do exame e cada linha: tudo é editável. Os campos a vermelho precisam de ser preenchidos. A coluna «Escola» é a escola indicada na pauta: as linhas a amarelo são de outra escola.</p></div>
+                    <div class="d-flex flex-wrap gap-2"><button id="remove-foreign" type="button" class="btn btn-sm btn-secondary" disabled>Remover alunos alheios (0)</button><button id="discard-ai-rows" type="button" class="btn btn-sm btn-outline-primary">Descartar lista</button></div>
+                </div>
+                <div id="ai-credit-bar" class="ai-credit-bar"></div>
+                <div class="ai-session mb-3">
+                    <h4 class="h6 fw-bold mb-1">Dados do exame (valem para todos os alunos)</h4>
+                    <div class="row g-3">
+                        <div class="col-md-4"><label for="ai-data-exame">Data do exame *</label><input id="ai-data-exame" type="date" class="field"></div>
+                        <div class="col-md-4"><label for="ai-local-exame">Local do exame *</label><input id="ai-local-exame" class="field" maxlength="120" placeholder="Local indicado na pauta"></div>
+                        <div class="col-md-4"><label for="ai-hora-exame">Hora do exame *</label><input id="ai-hora-exame" type="time" class="field"></div>
+                    </div>
+                </div>
+                <div class="table-responsive border rounded">
+                    <table class="table table-sm align-middle mb-0 ai-table">
+                        <thead class="table-primary"><tr><th>#</th><th>Nome completo</th><th>BI</th><th>Escola (na pauta)</th><th>Foto</th><th></th></tr></thead>
+                        <tbody id="ai-results-body"></tbody>
+                    </table>
+                </div>
+                <button id="save-ai-students" type="button" class="btn btn-primary mt-3" disabled>Registar e publicar pauta</button>
+            </div>
+            <p class="small text-muted mt-3 mb-0">O sistema lê primeiro com um motor de IA e, se falhar, tenta automaticamente com outro. Confirme sempre os dados antes de registar e publicar a pauta para consulta no Portal do Aluno.</p>
+        </div>
+
+        <div class="panel-box">
+            <div class="ph"><h2>Registar pauta manualmente</h2><p>Registe nome, BI e dados da prova; decida o estado dos documentos e a publicação.</p></div>
+            <div class="notice mb-3"><strong>Aviso importante</strong>Ao publicar esta pauta, confirma que os dados (nome e BI) provêm de uma pauta oficial de exame e que tem autorização para os divulgar. A escola é a única responsável pelo conteúdo publicado. O SDA apenas disponibiliza a ferramenta de consulta.</div>
+            <form id="exam-form">
+                <input type="hidden" id="edit-id">
+                <div class="row g-3">
+                    <div class="col-md-6 col-xl-4"><label for="nome">Nome completo *</label><input id="nome" class="field" required maxlength="150" placeholder="Nome do aluno"></div>
+                    <div class="col-md-6 col-xl-4"><label for="bi">Número do BI *</label><input id="bi" class="field" required maxlength="40" placeholder="Número de identificação"></div>
+                    <div class="col-md-6 col-xl-4"><label for="data-exame">Data do exame *</label><input id="data-exame" type="date" class="field" required></div>
+                    <div class="col-md-6 col-xl-4"><label for="local-exame">Local do exame *</label><input id="local-exame" class="field" maxlength="120" placeholder="Local onde será realizado"></div>
+                    <div class="col-md-6 col-xl-4"><label for="hora-exame">Hora do exame *</label><input id="hora-exame" type="time" class="field"></div>
+                    <div class="col-md-6 col-xl-4"><label for="estado-documentos">Situação do aluno na pauta</label>
+                        <select id="estado-documentos" class="field" required><option value="aprovado">Apto para exame</option><option value="pendente">Em análise</option><option value="devolvido">Não apto — devolver à escola</option></select></div>
+                    <div class="hidden col-12" id="motivo-devolucao-wrap"><label for="motivo-devolucao">Motivo da devolução</label><textarea id="motivo-devolucao" class="field" rows="2" maxlength="500" placeholder="Indique à escola o que deve corrigir ou entregar"></textarea></div>
+                    <div class="col-12"><div class="form-check"><input id="publicado" type="checkbox" checked class="form-check-input"><label for="publicado" class="form-check-label">Disponibilizar pauta no Portal do Aluno</label></div></div>
+                </div>
+                <div class="d-flex flex-wrap gap-2 mt-4">
+                    <button id="save-exam" type="submit" class="btn btn-primary">Registar pauta</button>
+                    <button id="cancel-edit" type="button" class="hidden btn btn-secondary" aria-label="Descartar alterações da edição">Descartar alterações</button>
+                </div>
+                <div id="edit-mode-message" class="hidden mt-3" role="status" aria-live="polite"></div>
+            </form>
+        </div>
+
+        <div class="panel-box p-0 overflow-hidden">
+            <div class="p-4 pb-3 d-flex flex-column flex-lg-row justify-content-between gap-3">
+                <div><h2 class="h5 fw-bold mb-1">Alunos registados nas pautas</h2><p class="mb-0 text-muted small">Analise documentos e controle a publicação das pautas.</p></div>
+                <div class="d-flex flex-wrap gap-2"><input id="search-records" class="field" style="min-width:240px" placeholder="Pesquisar nome ou BI…"><button id="export-json" class="btn btn-secondary">Exportar JSON</button></div>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover mb-0">
+                    <thead class="table-primary"><tr><th>Aluno</th><th>BI</th><th>Data</th><th>Local</th><th>Hora</th><th>Estado</th><th>Portal</th><th>Acções</th></tr></thead>
+                    <tbody id="records-table"></tbody>
+                </table>
+            </div>
+            <div id="empty-records" class="hidden text-center p-5"><p class="fw-bold mb-1">Nenhum registo encontrado.</p><p class="small text-muted mb-0">Adicione um exame ou altere a pesquisa.</p></div>
+            <div class="p-3 border-top small text-muted"><span id="table-count">0 registos</span></div>
+        </div>
+    </section>
+
+    <!-- ================= ESCOLA: NOVOS ALUNOS ================= -->
+    <section class="page container-xl" data-route="/escola/novos-alunos" data-guard="school">
+        <nav class="breadcrumbs"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="/" data-link>Home</a></li><li class="breadcrumb-item"><a href="/escola" data-link>Área Reservada</a></li><li class="breadcrumb-item active">Novos alunos</li></ol></nav>
+        <div class="area-head">
+            <div><h1 class="school-title-slot">Novos alunos</h1><p class="mb-0 text-muted">Registe manualmente os alunos inscritos na viação e indique se já podem iniciar aulas de condução.</p></div>
+            <span class="hidden credits-chip" data-credits-chip></span> <span class="hidden code-badge school-code-slot"></span>
+        </div>
+        <div class="area-nav">
+            <a href="/escola" data-link>Painel</a>
+            <a href="/escola/novos-alunos" data-link class="active">Novos alunos</a>
+            <a href="/escola/pedidos" data-link>Pedidos de alunos <span class="plan-pill hidden" data-links-pill></span></a>
+            <a href="/escola/avisos" data-link>Avisos pendentes <span class="plan-pill bad hidden" data-notices-pill></span></a>
+            <a href="/escola/plano" data-link>Créditos e pagamento <span class="plan-pill" data-plan-pill></span></a>
+            <button type="button" class="push school-logout-btn">Terminar sessão</button>
+        </div>
+        <div class="plan-lock hidden" data-plan-lock role="alert"><i class="fa-solid fa-lock"></i><div><strong>Sem créditos</strong><span data-plan-lock-text>Sem créditos. Compre créditos para ler pautas com IA e para publicar pautas, autorizar aulas práticas e aceitar pedidos de alunos.</span></div><a href="/escola/plano" data-link class="btn btn-sm btn-primary pill">Comprar créditos</a></div>
+        <div class="panel-box">
+            <div class="ph"><h2>Registar aluno inscrito</h2></div>
+            <form id="new-student-form" class="row g-3">
+                <div class="col-md-6 col-xl-4"><label for="new-student-name">Nome completo *</label><input id="new-student-name" class="field" required maxlength="150"></div>
+                <div class="col-md-6 col-xl-4"><label for="new-student-bi">Número do BI *</label><input id="new-student-bi" class="field" required maxlength="40"></div>
+                <div class="col-md-6 col-xl-4"><label for="new-student-school">Escola de condução *</label><input id="new-student-school" class="field" required maxlength="120"></div>
+                <div class="col-md-6 col-xl-4"><label for="new-student-date">Data do pedido *</label><input id="new-student-date" type="date" class="field" required></div>
+                <div class="col-md-6 col-xl-4"><label for="new-student-status">Estado para iniciar aulas *</label><select id="new-student-status" class="field"><option value="pendente">Aguarda decisão</option><option value="autorizado">Pode iniciar aulas de condução</option><option value="devolvido">Documentos devolvidos à escola</option></select></div>
+                <div class="col-md-6 col-xl-4 d-flex align-items-end"><button type="submit" class="btn btn-primary">Guardar aluno</button></div>
+            </form>
+        </div>
+        <div class="panel-box p-0 overflow-hidden">
+            <div class="p-4 pb-3 d-flex flex-column flex-lg-row justify-content-between gap-3"><div><h2 class="h5 fw-bold mb-1">Inscrições registadas</h2><p class="mb-0 text-muted small">Esta secção é manual e não utiliza leitura por IA. Autorizar um aluno a iniciar as aulas práticas gasta 1 crédito (só da primeira vez).</p><p id="new-students-note" class="mb-0 text-muted small"></p></div><input id="search-new-students" class="field" style="max-width:280px" placeholder="Pesquisar nome ou BI…"></div>
+            <div class="table-responsive"><table class="table table-sm table-hover mb-0"><thead class="table-primary"><tr><th>Aluno</th><th>BI</th><th>Escola</th><th>Data do pedido</th><th>Estado</th><th>Acção</th></tr></thead><tbody id="new-students-table"></tbody></table></div>
+            <div id="new-students-empty" class="hidden text-center p-4 small text-muted">Ainda não há novos alunos registados.</div>
+        </div>
+    </section>
+
+    <!-- ================= ESCOLA: PEDIDOS DE ALUNOS ================= -->
+    <section class="page container-xl" data-route="/escola/pedidos" data-guard="school">
+        <nav class="breadcrumbs"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="/" data-link>Home</a></li><li class="breadcrumb-item"><a href="/escola" data-link>Área Reservada</a></li><li class="breadcrumb-item active">Pedidos de alunos</li></ol></nav>
+        <div class="area-head">
+            <div><h1>Pedidos de alunos</h1><p class="mb-0 text-muted">Alunos que usaram o código da sua escola. Só depois de aceitar o pedido o aluno vê a sua situação e recebe avisos.</p></div>
+            <span class="hidden credits-chip" data-credits-chip></span> <span class="hidden code-badge school-code-slot"></span>
+        </div>
+        <div class="area-nav">
+            <a href="/escola" data-link>Painel</a>
+            <a href="/escola/novos-alunos" data-link>Novos alunos</a>
+            <a href="/escola/pedidos" data-link class="active">Pedidos de alunos <span class="plan-pill hidden" data-links-pill></span></a>
+            <a href="/escola/avisos" data-link>Avisos pendentes <span class="plan-pill bad hidden" data-notices-pill></span></a>
+            <a href="/escola/plano" data-link>Créditos e pagamento <span class="plan-pill" data-plan-pill></span></a>
+            <button type="button" class="push school-logout-btn">Terminar sessão</button>
+        </div>
+        <div class="plan-lock hidden" data-plan-lock role="alert"><i class="fa-solid fa-lock"></i><div><strong>Sem créditos</strong><span data-plan-lock-text></span></div><a href="/escola/plano" data-link class="btn btn-sm btn-primary pill">Comprar créditos</a></div>
+        <div id="links-nudge" class="notice mb-4 hidden"></div>
+        <div class="panel-box p-0 overflow-hidden">
+            <div class="p-4 pb-3 d-flex flex-column flex-lg-row justify-content-between gap-3">
+                <div><h2 class="h5 fw-bold mb-1">Pedidos</h2><p class="mb-0 text-muted small">Aceitar um pedido gasta 1 crédito. Recusar é grátis.</p><p id="links-note" class="mb-0 text-muted small"></p></div>
+                <select id="links-filter" class="field" style="max-width:220px"><option value="pendente">Pendentes</option><option value="ativo">Aceites</option><option value="recusado">Recusados</option></select>
+            </div>
+            <div class="table-responsive"><table class="table table-sm table-hover mb-0"><thead class="table-primary"><tr><th>Aluno</th><th>BI</th><th>E-mail</th><th>Telemóvel</th><th>Pedido em</th><th>Acção</th></tr></thead><tbody id="links-body"></tbody></table></div>
+            <div id="links-empty" class="hidden text-center p-4 small text-muted">Não há pedidos nesta lista.</div>
+        </div>
+    </section>
+
+    <!-- ================= ESCOLA: AVISOS PENDENTES ================= -->
+    <section class="page container-xl" data-route="/escola/avisos" data-guard="school">
+        <nav class="breadcrumbs"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="/" data-link>Home</a></li><li class="breadcrumb-item"><a href="/escola" data-link>Área Reservada</a></li><li class="breadcrumb-item active">Avisos pendentes</li></ol></nav>
+        <div class="area-head">
+            <div><h1>Avisos pendentes</h1><p class="mb-0 text-muted">Alunos que ainda não receberam o e-mail de aviso.</p></div>
+            <span class="hidden credits-chip" data-credits-chip></span> <span class="hidden code-badge school-code-slot"></span>
+        </div>
+        <div class="area-nav">
+            <a href="/escola" data-link>Painel</a>
+            <a href="/escola/novos-alunos" data-link>Novos alunos</a>
+            <a href="/escola/pedidos" data-link>Pedidos de alunos <span class="plan-pill hidden" data-links-pill></span></a>
+            <a href="/escola/avisos" data-link class="active">Avisos pendentes <span class="plan-pill bad hidden" data-notices-pill></span></a>
+            <a href="/escola/plano" data-link>Créditos e pagamento <span class="plan-pill" data-plan-pill></span></a>
+            <button type="button" class="push school-logout-btn">Terminar sessão</button>
+        </div>
+        <div class="notice mb-4"><strong>Porque estão aqui?</strong>Quando há muitos envios de uma vez, o serviço de e-mail pode ficar pesado e alguns alunos não recebem o aviso. Os registos ficaram guardados e os créditos já foram contados — não precisa de refazer nada. <strong class="d-inline">Tente mais tarde</strong>, hoje ou noutro dia, aqui mesmo: carregue em «Tentar enviar» e o sistema volta a enviar os avisos que faltam.</div>
+        <div class="panel-box p-0 overflow-hidden">
+            <div class="p-4 pb-3 d-flex flex-column flex-lg-row justify-content-between gap-3">
+                <div><h2 class="h5 fw-bold mb-1">Por enviar</h2><p id="notices-note" class="mb-0 text-muted small"></p></div>
+                <div class="d-flex gap-2 flex-wrap"><button id="retry-all-notices" type="button" class="btn btn-primary">Tentar enviar (até 20)</button></div>
+            </div>
+            <div class="table-responsive"><table class="table table-sm table-hover mb-0"><thead class="table-primary"><tr><th>Aluno</th><th>BI</th><th>Aviso</th><th>E-mail</th><th>Desde</th><th>Tentativas</th><th>Motivo</th><th>Acção</th></tr></thead><tbody id="notices-body"></tbody></table></div>
+            <div id="notices-empty" class="hidden text-center p-4 small text-muted">Tudo enviado: não há avisos pendentes.</div>
+        </div>
+    </section>
+
+    <!-- ================= ESCOLA: PLANO E PAGAMENTO ================= -->
+    <section class="page container-xl" data-route="/escola/plano" data-guard="school">
+        <nav class="breadcrumbs"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="/" data-link>Home</a></li><li class="breadcrumb-item"><a href="/escola" data-link>Área Reservada</a></li><li class="breadcrumb-item active">Créditos e pagamento</li></ol></nav>
+        <div class="area-head">
+            <div><h1>Créditos e pagamento</h1><p class="mb-0 text-muted">Compre créditos pelo MULTICAIXA Express e envie o comprovativo original em PDF — ou use um plano gratuito, se o SDA tiver algum disponível.</p></div>
+            <span class="hidden credits-chip" data-credits-chip></span> <span class="hidden code-badge school-code-slot"></span>
+        </div>
+        <div class="area-nav">
+            <a href="/escola" data-link>Painel</a>
+            <a href="/escola/novos-alunos" data-link>Novos alunos</a>
+            <a href="/escola/pedidos" data-link>Pedidos de alunos <span class="plan-pill hidden" data-links-pill></span></a>
+            <a href="/escola/avisos" data-link>Avisos pendentes <span class="plan-pill bad hidden" data-notices-pill></span></a>
+            <a href="/escola/plano" data-link class="active">Créditos e pagamento <span class="plan-pill" data-plan-pill></span></a>
+            <button type="button" class="push school-logout-btn">Terminar sessão</button>
+        </div>
+        <div id="plan-page" class="mb-5"><p class="text-muted">A carregar…</p></div>
+    </section>
+
+    <!-- ================= ADMINISTRAÇÃO (só o dono) ================= -->
+    <section class="page container-xl" data-route="/admin">
+        <div id="admin-root" class="my-4"></div>
+    </section>
+
+    <!-- ================= ESCOLA: RECUPERAR SENHA ================= -->
+    <section class="page container-xl" data-route="/escola/recuperar">
+        <nav class="breadcrumbs"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="/" data-link>Home</a></li><li class="breadcrumb-item"><a href="/escola/entrar" data-link>Área Reservada</a></li><li class="breadcrumb-item active">Recuperar senha</li></ol></nav>
+        <h1 class="page-title">Recuperar senha da escola</h1>
+        <form id="school-forgot-form" class="form my-3" autocomplete="off">
+            <fieldset>
+                <legend>Indique o e-mail da conta</legend>
+                <p class="small text-muted">Enviamos uma ligação para escolher uma nova senha. É válida durante 30 minutos e só pode ser usada uma vez.</p>
+                <label for="school-forgot-email">E-mail <span class="req">*</span></label>
+                <input id="school-forgot-email" type="email" maxlength="254" autocomplete="email" required>
+                <p id="school-forgot-message" class="hidden form-msg err" role="status" aria-live="polite"></p>
+                <button type="submit" class="btn btn-primary submit" id="school-forgot-submit">Enviar instruções</button>
+            </fieldset>
+        </form>
+        <a href="/escola/entrar" data-link class="voltar text-center">Voltar ao início de sessão</a>
+    </section>
+
+    <!-- ================= ALUNO: RECUPERAR SENHA ================= -->
+    <section class="page container-xl" data-route="/aluno/recuperar">
+        <nav class="breadcrumbs"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="/" data-link>Home</a></li><li class="breadcrumb-item"><a href="/aluno/entrar" data-link>Área Reservada</a></li><li class="breadcrumb-item active">Recuperar senha</li></ol></nav>
+        <h1 class="page-title">Recuperar senha do aluno</h1>
+        <form id="student-forgot-form" class="form my-3" autocomplete="off">
+            <fieldset>
+                <legend>Indique o e-mail da conta</legend>
+                <p class="small text-muted">Enviamos uma ligação para escolher uma nova senha. É válida durante 30 minutos e só pode ser usada uma vez.</p>
+                <label for="student-forgot-email">E-mail <span class="req">*</span></label>
+                <input id="student-forgot-email" type="email" maxlength="254" autocomplete="email" required>
+                <p id="student-forgot-message" class="hidden form-msg err" role="status" aria-live="polite"></p>
+                <button type="submit" class="btn btn-primary submit" id="student-forgot-submit">Enviar instruções</button>
+            </fieldset>
+        </form>
+        <a href="/aluno/entrar" data-link class="voltar text-center">Voltar ao início de sessão</a>
+    </section>
+
+    <!-- ================= REDEFINIR SENHA ================= -->
+    <section class="page container-xl" data-route="/redefinir">
+        <nav class="breadcrumbs"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="/" data-link>Home</a></li><li class="breadcrumb-item active">Nova senha</li></ol></nav>
+        <h1 class="page-title">Escolher nova senha</h1>
+        <p id="reset-invalid" class="hidden form-msg err" style="max-width:600px;margin:20px auto">Esta ligação de recuperação é inválida ou já expirou. <a href="/aluno/recuperar" data-link><u>Recuperar conta de aluno</u></a> · <a href="/escola/recuperar" data-link><u>Recuperar conta de escola</u></a></p>
+        <form id="reset-form" class="form my-3 hidden" autocomplete="off">
+            <fieldset>
+                <legend>Nova senha</legend>
+                <label for="reset-password">Nova senha <span class="req">*</span></label>
+                <input id="reset-password" type="password" minlength="8" maxlength="128" autocomplete="new-password" required>
+                <span class="hint">Mínimo 8 caracteres, com letras e números.</span>
+                <label for="reset-password2">Confirme a senha <span class="req">*</span></label>
+                <input id="reset-password2" type="password" minlength="8" maxlength="128" autocomplete="new-password" required>
+                <p id="reset-message" class="hidden form-msg err" role="status" aria-live="polite"></p>
+                <button type="submit" class="btn btn-primary submit" id="reset-submit">Guardar nova senha</button>
+            </fieldset>
+        </form>
+        <div id="reset-done" class="hidden form-msg okk" style="max-width:600px;margin:20px auto">A sua senha foi alterada e todas as sessões abertas foram terminadas. <a id="reset-login-link" href="/escola/entrar" data-link><u>Iniciar sessão</u></a></div>
+    </section>
+
+    <!-- ================= NÃO ENCONTRADA ================= -->
+    <section class="page container-xl" data-route="404">
+        <h1 class="page-title mt-5">Página não encontrada</h1>
+        <p>O endereço que procura não existe. <a href="/" data-link>Voltar ao início</a>.</p>
+    </section>
+</main>
+
+<footer class="site-footer">
+    <div class="container-xl">
+        <div class="row">
+            <div class="col-8">
+                <a href="/" data-link class="d-inline-block">
+                    <img class="foot-logo" src="/assets/sda-logo.png" alt="Sistema Digital de Autoescola">
+                    <div class="logo-composition">
+                        <img src="/assets/autoescolas-angola.png" alt="Autoescolas de Angola">
+                        <span class="domain"><span><span class="domain-name">SDA</span><span class="domain-tld">.com</span></span><span class="domain-full">Sistema Digital de Autoescola</span></span>
+                    </div>
+                </a>
+            </div>
+        </div>
+        <div class="row mt-4">
+            <div class="col-lg-3 col-6"><div class="col-title">Sobre</div><ul><li><a href="/sobre" data-link>Sobre o SDA</a></li><li><a href="/servicos" data-link>Serviços</a></li><li><a href="/termos" data-link>Termos e condições</a></li></ul></div>
+            <div class="col-lg-3 col-6"><div class="col-title">Serviços</div><ul><li><a href="/#consulta" data-link>Consultar pauta</a></li><li><a href="/aluno/entrar" data-link>Portal do Aluno</a></li><li><a href="/escola/entrar" data-link>Área da Escola</a></li></ul></div>
+            <div class="col-lg-3 col-6 mt-3 mt-lg-0"><div class="col-title">Acesso rápido</div><ul><li><a href="/perguntas-frequentes" data-link>Perguntas frequentes</a></li><li><a href="/aluno/registar" data-link>Registo de aluno</a></li><li><a href="/escola/registar" data-link>Registo de escola</a></li></ul></div>
+            <div class="col-lg-3 col-6 mt-3 mt-lg-0"><div class="col-title">Contactos</div><ul><li><a href="/contactos" data-link>Fale connosco</a></li><li><a href="mailto:fazerobemfazbem365@gmail.com">fazerobemfazbem365@gmail.com</a></li><li><a href="tel:+244942071956">942 071 956</a></li></ul></div>
+        </div>
+        <div class="legal">
+            <div class="row align-items-center">
+                <div class="col-lg-8 order-2 order-lg-1"><p class="mb-2">Os dados de alunos são publicados pelas escolas. O SDA funciona apenas como plataforma de consulta e não é a fonte original da informação, não se responsabilizando por erros ou omissões nos dados publicados.</p><span class="direitos">© <span id="footer-year">2026</span> SDA – Todos os direitos reservados</span></div>
+                <div class="col-lg-4 order-1 order-lg-2 text-lg-end mb-3 mb-lg-0"><a href="#" class="to-top" id="to-top" aria-label="Voltar ao topo"><i class="fa fa-angle-up"></i></a></div>
+            </div>
+        </div>
+    </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/assets/billing.js"></script>
+<script src="/assets/admin.js"></script>
+<script src="/assets/ads.js"></script>
+<script src="/assets/app.js"></script>
+</body>
+</html>
