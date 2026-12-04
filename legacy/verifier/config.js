@@ -37,8 +37,6 @@ function loadVerifierConfig(env) {
     futureToleranceSeconds: Number(source.FUTURE_TOLERANCE_SECONDS) || 300,
     maxAgeDays: Number(source.MAX_AGE_DAYS) || 0,
     replayTtlSeconds: Number(source.REPLAY_TTL_SECONDS) || 60 * 60 * 24 * 90,
-    upstashUrl: source.UPSTASH_REDIS_REST_URL || '',
-    upstashToken: source.UPSTASH_REDIS_REST_TOKEN || '',
     allowedOrigin: source.ALLOWED_ORIGIN || '*',
     knownBankCodes: KNOWN_BANK_CODES,
     bankTextHints: BANK_TEXT_HINTS,

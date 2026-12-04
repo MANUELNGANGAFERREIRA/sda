@@ -351,7 +351,7 @@ function checkReplayLayer(collector, replay) {
   }
   if (!replay.persistent) {
     collector.add('REPLAY_PERSISTENCE', group, 'Registo persistente', 'info',
-      'A usar memória local da função: o registo perde-se quando a instância serverless reinicia. Configure o Upstash Redis.', { risk: 0 });
+      'O registo anti-duplicados está limitado a esta execução; a faturação confirma também a reserva persistente do comprovativo no Firestore.', { risk: 0 });
   }
 }
 
@@ -456,7 +456,7 @@ async function verifyReceipt(pdfBuffer, options) {
           operation: extraction.parsed.operation
         })
       : null;
-    replay = await evaluateReplay(config, { fileHash, transactionKey }, { dryRun: Boolean(settings.dryRun) });
+    replay = await evaluateReplay(config, { fileHash, transactionKey }, { dryRun: Boolean(settings.dryRun) }, settings.store);
     checkReplayLayer(collector, replay);
   }
 

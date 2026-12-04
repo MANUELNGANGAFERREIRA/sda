@@ -55,6 +55,35 @@ function firestoreBackend(db, deps = {}) {
             for (const [field, delta] of Object.entries(deltas)) patch[field] = FieldValue().increment(delta);
             await col(name).doc(id).set(patch, { merge: true });
         },
+        // Rate limit partilhado entre instâncias serverless (transacção Firestore).
+        // Cada chave mantém apenas uma janela activa, evitando criar um documento por pedido.
+        async consumeRateLimit(id, limit, windowMs) {
+            const ref = col("rate_limits").doc(id);
+            const now = Date.now();
+            return db.runTransaction(async transaction => {
+                const snap = await transaction.get(ref);
+                const data = snap.exists ? snap.data() : {};
+                const windowStart = Number(data.windowStart || 0);
+                const active = windowStart > 0 && now - windowStart < windowMs;
+                const count = active ? Number(data.count || 0) : 0;
+                if (count >= limit) return false;
+                transaction.set(ref, { windowStart: active ? windowStart : now, count: count + 1, updatedAt: now });
+                return true;
+            });
+        },
+        async lookupReplay(key) {
+            const snap = await col("references").doc(key).get();
+            return snap.exists ? snap.data() : null;
+        },
+        async claimReplay(key, value) {
+            const ref = col("references").doc(key);
+            return db.runTransaction(async transaction => {
+                const snap = await transaction.get(ref);
+                if (snap.exists) return { created: false, existing: snap.data() };
+                transaction.create(ref, value);
+                return { created: true, existing: null };
+            });
+        },
         // Soma atómica com mínimo (transacção): lança code "insufficient" se o resultado ficar abaixo do mínimo.
         async adjust(name, id, field, delta, opts = {}) {
             const min = opts.min ?? 0;
@@ -127,6 +156,22 @@ function fileBackend(dir) {
             for (const [field, delta] of Object.entries(deltas)) row[field] = Number(row[field] || 0) + delta;
             schedule();
         },
+        async consumeRateLimit(id, limit, windowMs) {
+            const now = Date.now();
+            const row = table("rate_limits")[id] || { windowStart: 0, count: 0 };
+            const active = row.windowStart > 0 && now - row.windowStart < windowMs;
+            const count = active ? Number(row.count || 0) : 0;
+            if (count >= limit) return false;
+            table("rate_limits")[id] = { windowStart: active ? row.windowStart : now, count: count + 1, updatedAt: now };
+            schedule();
+            return true;
+        },
+        async lookupReplay(key) { return clone(table("references")[key]) ?? null; },
+        async claimReplay(key, value) {
+            if (table("references")[key]) return { created: false, existing: clone(table("references")[key]) };
+            table("references")[key] = clone(value); schedule();
+            return { created: true, existing: null };
+        },
         async adjust(name, id, field, delta, opts = {}) {
             const row = table(name)[id];
             if (!row) throw Object.assign(new Error("not-found"), { code: "not-found" });
@@ -148,16 +193,53 @@ const tryJson = text => { try { return JSON.parse(text); } catch { return null; 
 //  1) FIREBASE_SERVICE_ACCOUNT_JSON (JSON, ou base64 do JSON) — também lê JSON colado em várias linhas no .env;
 //  2) ficheiro indicado em FIREBASE_SERVICE_ACCOUNT_FILE / GOOGLE_APPLICATION_CREDENTIALS;
 //  3) firebase-service-account.json na raiz do projecto.
+function parseServiceAccountInline(raw) {
+    let value = String(raw || "").trim();
+    if (!value) return null;
+    if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
+        value = value.slice(1, -1).trim();
+    }
+    if (value.startsWith("base64:")) value = value.slice(7).trim();
+
+    let parsed = tryJson(value);
+    if (typeof parsed === "string") parsed = tryJson(parsed);
+    if (parsed && typeof parsed === "object") return parsed;
+
+    // Base64 gerado pelo script de preparação da Vercel. Remove espaços/quebras
+    // que possam ter sido introduzidos ao copiar a variável para o painel.
+    const compact = value.replace(/\s+/g, "");
+    if (/^[A-Za-z0-9+/=_-]+$/.test(compact)) {
+        try {
+            const decoded = Buffer.from(compact.replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("utf8");
+            parsed = tryJson(decoded);
+            if (parsed && typeof parsed === "object") return parsed;
+        } catch { /* valor não é Base64 válido */ }
+    }
+    return null;
+}
+
+// Procura a conta de serviço em variável de ambiente (JSON ou Base64) e,
+// apenas em desenvolvimento local, nos ficheiros de credenciais.
 function readServiceAccount() {
     const inline = (process.env.FIREBASE_SERVICE_ACCOUNT_JSON || "").trim();
     if (inline) {
-        let account = inline.startsWith("{") ? tryJson(inline) : tryJson(Buffer.from(inline, "base64").toString("utf8"));
-        if (!account) {          // JSON de várias linhas no .env: o leitor simples só apanhou a 1.ª linha
-            try { account = tryJson(parseEnv(fs.readFileSync(path.join(ROOT, ".env"), "utf8")).FIREBASE_SERVICE_ACCOUNT_JSON || ""); } catch { /* sem .env */ }
+        let account = parseServiceAccountInline(inline);
+        if (!account) {
+            // Compatibilidade com .env local que contenha JSON em várias linhas.
+            try {
+                const fromFile = parseEnv(fs.readFileSync(path.join(ROOT, ".env"), "utf8")).FIREBASE_SERVICE_ACCOUNT_JSON;
+                account = parseServiceAccountInline(fromFile);
+            } catch { /* sem .env */ }
         }
-        if (account) return account;
-        console.warn("⚠ FIREBASE_SERVICE_ACCOUNT_JSON no .env está incompleto (JSON em várias linhas). A usar o ficheiro firebase-service-account.json.");
+        if (account) {
+            const required = ["project_id", "client_email", "private_key"];
+            const missing = required.filter(key => !account[key]);
+            if (missing.length) throw new Error(`A conta de serviço Firebase não contém: ${missing.join(", ")}.`);
+            return account;
+        }
+        throw new Error("FIREBASE_SERVICE_ACCOUNT_JSON não contém um JSON/Base64 válido. Volte a copiar o valor completo do ficheiro .env.vercel para a Vercel.");
     }
+
     const configured = process.env.FIREBASE_SERVICE_ACCOUNT_FILE || process.env.GOOGLE_APPLICATION_CREDENTIALS || "";
     const candidates = [configured && path.resolve(ROOT, configured), path.join(ROOT, "firebase-service-account.json")].filter(Boolean);
     const found = candidates.find(file => fs.existsSync(file));
@@ -170,7 +252,11 @@ function readServiceAccount() {
 function createStore(options = {}) {
     if (options.firestore) return firestoreBackend(options.firestore, options.deps);   // usado nos testes
     let account = null;
-    try { account = readServiceAccount(); } catch (error) { console.error("Credenciais Firebase inválidas:", error.message); }
+    try { account = readServiceAccount(); }
+    catch (error) {
+        if (process.env.NODE_ENV === "production") throw error;
+        console.error("Credenciais Firebase inválidas:", error.message);
+    }
     if (account) {
         const { initializeApp, cert } = require("firebase-admin/app");
         const { getFirestore } = require("firebase-admin/firestore");
@@ -180,7 +266,10 @@ function createStore(options = {}) {
         console.log(`Base de dados: Firestore (${process.env.FIREBASE_PROJECT_ID || account.project_id}), colecções com prefixo «${PREFIX}».`);
         return firestoreBackend(db);
     }
-    console.warn("⚠ Sem credenciais do Firebase (firebase-service-account.json): a usar armazenamento LOCAL em data/. Em produção configure o Firestore.");
+    if (process.env.NODE_ENV === "production") {
+        throw new Error("Firebase/Firestore não configurado. Defina FIREBASE_SERVICE_ACCOUNT_JSON com a conta de serviço válida na Vercel.");
+    }
+    console.warn("⚠ Sem credenciais do Firebase: a usar armazenamento LOCAL em data/ apenas para desenvolvimento.");
     return fileBackend(options.dir || path.join(ROOT, "data"));
 }
 

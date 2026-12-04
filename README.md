@@ -1,73 +1,103 @@
-# AutoPrático — Next.js
 
-Migração do SDA original para Next.js App Router. A interface e as funcionalidades existentes foram preservadas dentro de uma camada de compatibilidade, enquanto as APIs passam a ser servidas por Route Handlers Next.js em runtime Node.
+# AutoPrático — Next.js 16
 
-## Requisitos
+Migração do módulo web SDA para Next.js App Router. A interface HTML/CSS/JS original mais recente foi preservada em `public/legacy.html` e `public/assets/`; as APIs foram adaptadas para Route Handlers no runtime Node.js.
 
-- Node.js 20.9 ou superior
+## Requisitos e execução local
+
+- Node.js 20.9+
 - npm
-- Projecto Firebase/Firestore para produção
-- Variáveis de ambiente configuradas (não usar o `.env` antigo)
-
-## Executar localmente
-
-1. Descompacte o projecto.
-2. Copie `.env.example` para `.env.local`.
-3. Preencha as variáveis necessárias.
-4. Execute:
+- Firebase/Firestore configurado
+- Variáveis em `.env.local`
 
 ```bash
+cp .env.example .env.local
 npm install
 npm run dev
 ```
 
-Abra `http://localhost:3000`.
-
-Para validar a versão de produção:
+Abra `http://localhost:3000`. Para validar a compilação:
 
 ```bash
 npm run build
 npm start
 ```
 
+## O que está dentro desta migração
+
+- Interface original `preview.html` e os respectivos assets actualizados do último ZIP SDA.
+- Rotas Next.js para APIs de autenticação, escola, aluno, administração, publicidade, faturação e leitura de pautas.
+- Firebase Admin SDK no servidor; Firestore como armazenamento persistente.
+- Leitura de pautas por Gemini e Groq.
+- E-mails via Resend.
+- Verificação local de comprovativos e suporte opcional a verificador remoto.
+- Limitação partilhada de tentativas nas operações sensíveis, armazenada no Firestore por transacções atómicas; não requer Upstash nem outro serviço adicional.
+- Páginas iniciais de Termos, Privacidade e Cookies. Os campos de identificação legal ainda têm de ser preenchidos e revistos por jurista.
+
 ## Variáveis de ambiente
 
-Consulte `.env.example`. Nunca coloque chaves no código, em `public/`, no Git ou no browser. O ficheiro original `.env` e a chave JSON do Firebase foram deliberadamente excluídos do ZIP.
+O `.env.example` enumera as variáveis lidas pelo backend web, incluindo os parâmetros opcionais do verificador. O `.env` original não é incluído por segurança.
 
-**Importante:** como as credenciais presentes no ZIP original foram expostas, revogue/rode todas as chaves Gemini, Groq, Resend e a chave da conta de serviço Firebase antes de configurar este projecto.
+O projecto original contém estes valores/configurações não secretos confirmados:
+- `FIREBASE_PROJECT_ID=sistemaalertas-900d9`
+- `FIRESTORE_PREFIX=sda_`
+- `RESEND_FROM=SDA <onboarding@resend.dev>`
+- `PUBLIC_URL=http://localhost:3000` (deve mudar para o domínio de produção)
+- `TRUST_PROXY=0` (na Vercel deve ser `1`)
 
-## Firebase / Firestore
+As chaves `GEMINI_API_KEY`, `GROQ_API_KEY`, `RESEND_API_KEY`, `ADMIN_PASSWORD_HASH` e a conta de serviço Firebase são lidas do `.env` original, mas não são copiadas para este ZIP.
 
-O browser nunca acede directamente ao Firestore. O Firebase Admin SDK corre apenas no servidor. Configure `FIREBASE_PROJECT_ID`, `FIRESTORE_PREFIX=sda_` e `FIREBASE_SERVICE_ACCOUNT_JSON` (JSON completo numa única linha ou Base64). Em produção, o sistema recusa arrancar com armazenamento local porque o disco das funções serverless não é persistente.
+### Gerar `.env.vercel` com os valores do projecto original
 
-Mantenha as regras Firestore a negar acesso directo de clientes. A chave de serviço deve ter permissões mínimas necessárias e ser guardada apenas nos segredos da plataforma.
+Este script deve ser executado dentro da pasta `sda` original (a que contém `.env` e `firebase-service-account.json`). Copie o script `scripts/create-vercel-env.sh` para essa pasta ou use o comando documentado no chat:
 
-## Protecção contra brute force e abuso
+```bash
+bash scripts/create-vercel-env.sh https://teu-projecto.vercel.app
+```
 
-- Hash de palavra-passe scrypt, cookies HttpOnly/SameSite, verificação de origem e bloqueios por conta existentes no backend original.
-- Limite adicional por IP na camada Next.js.
-- Para produção/serverless, configure `UPSTASH_REDIS_REST_URL` e `UPSTASH_REDIS_REST_TOKEN` para que os limites sejam partilhados entre instâncias. Sem Redis, o fallback é local à instância e não deve ser considerado protecção distribuída suficiente.
-- Configure também as regras de firewall/rate limiting da Vercel.
-- Use HTTPS, segredos separados por ambiente, rotação periódica e monitorização de logs.
-- Não exponha `FIREBASE_SERVICE_ACCOUNT_JSON`, `ADMIN_PASSWORD_HASH`, `RESEND_API_KEY`, `GEMINI_API_KEY` ou `GROQ_API_KEY` com prefixo `NEXT_PUBLIC_`.
+Ele preserva as variáveis originais, remove a referência ao ficheiro Firebase e converte a conta de serviço em Base64 para `FIREBASE_SERVICE_ACCOUNT_JSON`. O ficheiro fica pronto para importar na Vercel; não precisa de variáveis Upstash. Não envie `.env.vercel` para GitHub.
 
-## Vercel
+## Firebase
 
-A Vercel é o destino recomendado para esta versão, porque o backend utiliza `firebase-admin`, `node:crypto`, `node-forge` e `pdf-parse`, que exigem runtime Node. Importe o repositório, seleccione Next.js e configure todas as variáveis do `.env.example` em Project Settings → Environment Variables. Faça deploy e teste login, recuperação de senha, leitura de pautas, pagamentos, avisos e painel admin.
+A aplicação usa Firebase Admin SDK no servidor. O `FIREBASE_SERVICE_ACCOUNT_JSON` aceita JSON ou Base64 de JSON; o script `create-vercel-env.sh` gera Base64 numa única linha para evitar truncagem ao copiar para a Vercel. `FIREBASE_PROJECT_ID` deve corresponder ao `project_id` da conta de serviço. Se os logs indicarem credenciais incompletas, substitua a variável na Vercel pelo valor completo de `FIREBASE_SERVICE_ACCOUNT_JSON` do `.env.vercel`, em Production e Preview, e faça novo Redeploy. `firestore.rules` nega acesso directo a clientes; o Admin SDK ignora essas regras. Publique as regras com Firebase CLI, a partir da pasta que contém `firebase.json`:
 
-## Cloudflare Pages
+```bash
+npx firebase-tools deploy --only firestore:rules
+```
 
-Esta versão **não é compatível directamente com Cloudflare Pages/Workers em runtime Edge**. O projecto depende de módulos Node e Firebase Admin SDK. Para Cloudflare será necessária uma migração adicional do backend para Workers (por exemplo, D1/KV/R2 e integrações compatíveis), não basta mudar o comando de build.
+O projecto não deve usar o armazenamento local em produção. Se não encontrar credenciais Firebase, o runtime de produção recusa iniciar.
+
+## Protecção contra força bruta sem Upstash
+
+As operações sensíveis usam um contador partilhado no Firestore, com transacções atómicas, para que as tentativas sejam contabilizadas entre instâncias serverless. Os limites por IP são: login (30 por 15 minutos), registo (10 por hora), recuperação de palavra-passe (10 por hora), redefinição (15 por hora) e OCR (8 por minuto). O backend também mantém verificações internas por conta/e-mail. Não é necessária conta Upstash nem variáveis Redis. Como o contador é guardado no Firestore, a conta de serviço precisa de permissões de leitura e escrita nas colecções da aplicação.
+
+## Vercel — limites de ficheiros
+
+A Vercel impõe um limite de corpo de pedido às Functions. Para manter compatibilidade com o limite padrão de 4,5 MB, a interface limita imagens de OCR preparadas a 2,8 MB e PDFs a 3 MB. Se alterares estes limites, confirma primeiro as quotas e configurações activas da tua conta Vercel. A Vercel anunciou uma opção beta de 20 MiB que exige `VERCEL_SUPPORT_LARGE_REQUEST_BODY=1` e memória Performance de 4 GB; não é necessária para os limites conservadores usados nesta versão.
+
+Na Vercel:
+1. Importa o repositório GitHub.
+2. Usa framework preset Next.js e runtime Node.js.
+3. Adiciona todas as variáveis do `.env.vercel` como Environment Variables (Production e Preview).
+4. Confirma que as credenciais Firebase/Firestore estão válidas e que o projecto permite leituras e escritas.
+5. Faz deploy de Preview e testa registo/login, persistência, OCR, pagamentos e e-mails antes de abrir ao público.
+
+## Bot WhatsApp
+
+O ZIP original contém também uma pasta `bot/` com um bot WhatsApp Baileys separado. Esta migração Next.js é apenas o módulo web `sda/`; o bot não foi integrado nem deve ser executado como função serverless da Vercel, pois precisa de processo persistente e sessão WhatsApp. Se o bot fizer parte do lançamento, deve ser hospedado separadamente num serviço Node persistente e receber as suas próprias variáveis (`WA_AUTH_DIR`, `FIREBASE_SERVICE_ACCOUNT_JSON`, `FIREBASE_PROJECT_ID`, `FIRESTORE_PREFIX`, `LOG_LEVEL`).
+
+## Cloudflare
+
+Esta versão foi preparada para runtime Node.js e Firebase Admin SDK. Para primeira publicação, Vercel é o alvo mais simples. Cloudflare Workers/Pages exigirá validar o adaptador Next.js e a compatibilidade das dependências Node/Firebase; não basta publicar como site estático.
 
 ## Segurança e revisão legal
 
-Foram adicionadas páginas de Termos, Privacidade e Cookies. Os textos são modelos técnicos iniciais, não uma certificação de conformidade legal. Antes de abrir ao público, preencha todos os campos `[PREENCHER ...]`, identifique o operador legal, confirme bases legais, prazos de conservação, fornecedores/subprocessadores, transferências internacionais, procedimentos de direitos dos titulares e regras de pagamentos/reembolsos com um jurista em Angola.
+- Nunca use `NEXT_PUBLIC_` para chaves privadas.
+- Não inclua `.env`, `.env.vercel`, JSON de conta de serviço ou credenciais no Git.
+- O ficheiro `.gitignore` exclui esses segredos.
+- Configure HTTPS, domínio de envio Resend verificado e monitorização.
+- Os textos legais são modelos iniciais, não aconselhamento jurídico nem garantia de conformidade. Preencha operador legal, NIF, morada, contactos, bases legais, retenção, fornecedores/subprocessadores e transferências internacionais antes do lançamento.
 
-O cookie de sessão é estritamente necessário. A mensagem de cookies não activa analytics nem publicidade adicional. Se instalar analytics ou publicidade que use cookies/identificadores opcionais, implemente consentimento válido antes da activação.
+## Testes
 
-## Notas de compatibilidade
-
-- O frontend original foi mantido em `public/legacy.html` e `public/assets/` para preservar o comportamento já testado.
-- As rotas API originais são encaminhadas pelos Route Handlers em `app/api/[...path]/route.js`.
-- A página Next.js contém a camada de enquadramento e sincronização de URL; a migração da interface antiga para componentes React nativos pode ser feita numa fase seguinte, sem alterar o backend/API.
-- O runtime Node é obrigatório nesta fase.
+Este pacote foi revisto estaticamente contra o último ZIP original. A instalação de dependências/build não foi concluída neste ambiente; execute `npm install` e `npm run build` localmente antes de publicar.

@@ -389,3 +389,7 @@ body.admin-mode .ticker{display:none}
 .ad-code{font-family:Consolas,Menlo,monospace;font-size:12.5px;min-height:130px}
 .ad-zone.pending{padding:0}
 .ad-slot-box.collapsed{height:0;overflow:hidden;padding-top:0;padding-bottom:0}
+
+/* Mantém o conteúdo da rota a ocupar o espaço livre antes do rodapé. */
+#app{flex:1 0 auto}
+

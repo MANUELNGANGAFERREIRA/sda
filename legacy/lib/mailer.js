@@ -3,51 +3,23 @@
 // E-mails do SDA através do Resend (https://resend.com).
 // A chave fica só no servidor (.env → RESEND_API_KEY); nunca vai para o navegador.
 const RESEND_URL = (process.env.RESEND_API_URL || "https://api.resend.com").replace(/\/+$/, "");
-const BREVO_URL = "https://api.brevo.com/v3/smtp/email";
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 const esc = value => String(value ?? "").replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
 const fmtDate = iso => { const [y, m, d] = String(iso || "").split("-"); return y && m && d ? `${d}/${m}/${y}` : String(iso || ""); };
-function useBrevo() { return Boolean(process.env.BREVO_API_KEY && process.env.BREVO_FROM_EMAIL); }
-function from() { return process.env.BREVO_FROM_EMAIL || process.env.RESEND_FROM || "AutoPrático <onboarding@resend.dev>"; }
-function sender() {
-    const value = from();
-    const match = value.match(/^\s*(.*?)\s*<([^<>]+)>\s*$/);
-    return match ? { name: match[1] || "AutoPrático", email: match[2] } : { name: "AutoPrático", email: value.trim() };
-}
-function enabled() { return useBrevo() || Boolean(process.env.RESEND_API_KEY); }
+
+function from() { return process.env.RESEND_FROM || "SDA <onboarding@resend.dev>"; }
+function enabled() { return Boolean(process.env.RESEND_API_KEY); }
 
 async function post(path, body, attempt = 0) {
-    if (useBrevo()) {
-        const item = Array.isArray(body) ? body[0] : body;
-        const payload = {
-            sender: sender(),
-            to: [{ email: Array.isArray(item.to) ? item.to[0] : item.to }],
-            subject: item.subject,
-            htmlContent: item.html,
-            textContent: item.text
-        };
-        const response = await fetch(BREVO_URL, {
-            method: "POST",
-            headers: { "api-key": process.env.BREVO_API_KEY, "Content-Type": "application/json", "Accept": "application/json" },
-            body: JSON.stringify(payload), signal: AbortSignal.timeout(20000)
-        });
-        const result = await response.json().catch(() => ({}));
-        if (response.status === 429 && attempt < 2) {
-            const retryAfter = Number(response.headers.get("retry-after"));
-            await wait(Math.min(3000, (Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter * 1000 : 1100 * (attempt + 1))));
-            return post(path, body, attempt + 1);
-        }
-        if (!response.ok) throw Object.assign(new Error(result.message || result.code || `Brevo HTTP ${response.status}`), { status: response.status });
-        return result;
-    }
     const response = await fetch(RESEND_URL + path, {
         method: "POST",
         headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json" },
-        body: JSON.stringify(body), signal: AbortSignal.timeout(20000)
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(20000)
     });
     const payload = await response.json().catch(() => ({}));
-    if (response.status === 429 && attempt < 2) {
+    if (response.status === 429 && attempt < 2) {   // o Resend limita a ~2 pedidos por segundo
         const retryAfter = Number(response.headers.get("retry-after"));
         await wait(Math.min(3000, (Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter * 1000 : 1100 * (attempt + 1))));
         return post(path, body, attempt + 1);
@@ -59,34 +31,29 @@ async function post(path, body, attempt = 0) {
 const maskEmail = email => String(email).replace(/^(.).*(@.*)$/, "$1***$2");
 
 async function sendMail({ to, subject, html, text }) {
-    if (!enabled()) { console.warn(`[e-mail] BREVO_API_KEY/BREVO_FROM_EMAIL em falta — não enviado: «${subject}» para ${maskEmail(to)}`); return { skipped: true }; }
+    if (!enabled()) { console.warn(`[e-mail] RESEND_API_KEY em falta — não enviado: «${subject}» para ${maskEmail(to)}`); return { skipped: true }; }
     try {
         const result = await post("/emails", { from: from(), to: [to], subject, html, text });
-        return { ok: true, id: result.messageId || result.id };
+        return { ok: true, id: result.id };
     } catch (error) {
         console.error(`[e-mail] falhou «${subject}» para ${maskEmail(to)}: ${error.message}`);
         return { ok: false, error: error.message };
     }
 }
 
+// Vários e-mails de uma vez (avisos aos alunos). Tenta o envio em lote do Resend (até 100 por pedido);
+// se o lote falhar, tenta um a um (devagar, por causa do limite de ~2 pedidos por segundo) — mas só até
+// INDIVIDUAL_MAX por lote, para a resposta não demorar demais. O resto fica marcado como falhado para
+// a escola tentar mais tarde. Devolve o resultado de cada mensagem, na mesma ordem.
 const INDIVIDUAL_MAX = 12;
+
 async function sendBatch(messages) {
     const results = messages.map(() => ({ ok: false, error: "não enviado" }));
     if (!messages.length) return { results, sent: 0, failed: 0 };
     if (!enabled()) {
-        console.warn(`[e-mail] serviço de e-mail não configurado — ${messages.length} aviso(s) não enviado(s).`);
+        console.warn(`[e-mail] RESEND_API_KEY em falta — ${messages.length} aviso(s) não enviado(s).`);
         results.forEach(item => { item.error = "serviço de e-mail não configurado"; });
         return { results, sent: 0, failed: messages.length, unavailable: true };
-    }
-    if (useBrevo()) {
-        for (let i = 0; i < messages.length; i++) {
-            if (i >= INDIVIDUAL_MAX) { results[i] = { ok: false, error: "Limite de envio desta execução; tente novamente nos avisos pendentes." }; continue; }
-            const result = await sendMail(messages[i]);
-            results[i] = result.ok ? { ok: true } : { ok: false, error: result.error || "Falha no envio" };
-            if (i + 1 < messages.length) await wait(550);
-        }
-        const sent = results.filter(item => item.ok).length;
-        return { results, sent, failed: results.length - sent };
     }
     for (let i = 0; i < messages.length; i += 100) {
         const slice = messages.slice(i, i + 100);
@@ -97,11 +64,14 @@ async function sendBatch(messages) {
         } catch (batchError) {
             console.error("[e-mail] lote falhou:", batchError.message);
             const overloaded = batchError.status === 429 || batchError.status >= 500 || batchError.name === "TimeoutError" || batchError.name === "TypeError";
-            let stop = overloaded;
+            let stop = overloaded;      // serviço ocupado/em baixo: não insistir um a um
             for (let j = 0; j < slice.length; j++) {
                 if (stop || j >= INDIVIDUAL_MAX) { results[i + j] = { ok: false, error: batchError.message }; continue; }
                 try { await post("/emails", payload[j]); results[i + j] = { ok: true }; }
-                catch (error) { results[i + j] = { ok: false, error: error.message }; if (error.status === 429 || error.status >= 500) stop = true; }
+                catch (error) {
+                    results[i + j] = { ok: false, error: error.message };
+                    if (error.status === 429 || error.status >= 500) stop = true;
+                }
                 await wait(550);
             }
         }

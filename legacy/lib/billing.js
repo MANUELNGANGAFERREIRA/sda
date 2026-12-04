@@ -5,7 +5,7 @@ const crypto = require("node:crypto");
 const sec = require("./security");
 
 const DAY = 86400000;
-const MAX_PDF_BYTES = 3 * 1024 * 1024;
+const MAX_PDF_BYTES = 4 * 1024 * 1024;
 const newId = prefix => prefix + "-" + crypto.randomBytes(6).toString("hex");
 const safeEqual = (a, b) => crypto.timingSafeEqual(Buffer.from(sec.sha256(a)), Buffer.from(sec.sha256(b)));
 const fail = (status, message) => Object.assign(new Error(message), { status });
@@ -27,7 +27,7 @@ const norm = value => String(value || "").normalize("NFD").replace(/[\u0300-\u03
 const digits = value => String(value || "").replace(/\D/g, "");
 const money = value => Number(value).toLocaleString("pt-AO").replace(/\u00a0/g, " ") + " Kz";
 
-async function verifyProof(buffer, fileName) {
+async function verifyProof(buffer, fileName, store) {
     if (REMOTE_VERIFIER_URL) {
         try {
             const response = await fetch(REMOTE_VERIFIER_URL, {
@@ -39,7 +39,7 @@ async function verifyProof(buffer, fileName) {
         } catch { /* se o verificador remoto falhar, usa o interno */ }
     }
     const config = { ...loadVerifierConfig(process.env), maxAgeDays: 0 };
-    return { source: "interno", result: await verifyReceipt(buffer, { dryRun: true, fileName, config }) };
+    return { source: "interno", result: await verifyReceipt(buffer, { dryRun: true, fileName, config, store }) };
 }
 
 function proofFacts(result, buffer) {
@@ -269,12 +269,12 @@ module.exports = function createBilling(store, auth) {
         if (!settingsConfigured(settings)) throw fail(409, "Os dados de pagamento ainda não foram configurados. Contacte o SDA.");
         const order = creditOrder(settings, body.credits);
         const buffer = Buffer.from(String(body.pdf || "").replace(/^data:application\/pdf;base64,/, ""), "base64");
-        if (!buffer.length || buffer.length > MAX_PDF_BYTES) throw fail(400, "O PDF deve ter até 3 MB.");
+        if (!buffer.length || buffer.length > MAX_PDF_BYTES) throw fail(400, "O PDF deve ter até 4 MB.");
         if (buffer.subarray(0, 5).toString("latin1") !== "%PDF-") throw fail(400, "O ficheiro não é um PDF. " + EXPRESS_ONLY);
         if (!sec.hit(`proof:${school.id}`, 10, 3600000)) throw fail(429, "Demasiadas tentativas. Aguarde antes de enviar outro comprovativo.");
         await purgeReferences();
 
-        const { source, result } = await verifyProof(buffer, body.fileName);
+        const { source, result } = await verifyProof(buffer, body.fileName, store);
         const facts = proofFacts(result, buffer);
         const usedRef = (await Promise.all(facts.keys.map(key => store.get("references", key)))).find(Boolean) || null;
         const decision = evaluate(result, facts, order, school.id, settings, usedRef);
@@ -541,9 +541,9 @@ module.exports = function createBilling(store, auth) {
             if (pathname === "/api/admin/test-proof" && method === "POST") {
                 const body = await readJson(req, 6 * 1024 * 1024);
                 const buffer = Buffer.from(String(body.pdf || "").replace(/^data:application\/pdf;base64,/, ""), "base64");
-                if (!buffer.length || buffer.length > MAX_PDF_BYTES) throw fail(400, "O PDF deve ter até 3 MB.");
+                if (!buffer.length || buffer.length > MAX_PDF_BYTES) throw fail(400, "O PDF deve ter até 4 MB.");
                 if (buffer.subarray(0, 5).toString("latin1") !== "%PDF-") throw fail(400, "O ficheiro não é um PDF.");
-                const { source, result } = await verifyProof(buffer, "teste.pdf");
+                const { source, result } = await verifyProof(buffer, "teste.pdf", store);
                 return ok(200, { source, result });
             }
             return false;

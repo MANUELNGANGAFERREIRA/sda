@@ -72,6 +72,10 @@ setInterval(() => { const now = Date.now(); for (const [key, list] of buckets) i
 /* ------------------------------------------------------------------ pedidos / cookies */
 
 function clientIp(req) {
+    // Em Vercel, x-real-ip é definido pelo proxy de entrada. Preferi-lo evita
+    // depender do primeiro elemento de um X-Forwarded-For que pode conter valores do cliente.
+    const trustedEdgeIp = String(req.headers["x-real-ip"] || req.headers["cf-connecting-ip"] || "").trim();
+    if (trustedEdgeIp) return trustedEdgeIp;
     const forwarded = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim();
     return (process.env.TRUST_PROXY === "1" && forwarded) || req.socket.remoteAddress || "";
 }
