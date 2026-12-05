@@ -29,7 +29,7 @@ npm start
 - Rotas Next.js para APIs de autenticação, escola, aluno, administração, publicidade, faturação e leitura de pautas.
 - Firebase Admin SDK no servidor; Firestore como armazenamento persistente.
 - Leitura de pautas por Gemini e Groq.
-- E-mails via Resend.
+- E-mails transaccionais via API REST do Brevo, exclusivamente no servidor.
 - Verificação local de comprovativos e suporte opcional a verificador remoto.
 - Limitação partilhada de tentativas nas operações sensíveis, armazenada no Firestore por transacções atómicas; não requer Upstash nem outro serviço adicional.
 - Páginas iniciais de Termos, Privacidade e Cookies. Os campos de identificação legal ainda têm de ser preenchidos e revistos por jurista.
@@ -41,11 +41,13 @@ O `.env.example` enumera as variáveis lidas pelo backend web, incluindo os par�
 O projecto original contém estes valores/configurações não secretos confirmados:
 - `FIREBASE_PROJECT_ID=sistemaalertas-900d9`
 - `FIRESTORE_PREFIX=sda_`
-- `RESEND_FROM=SDA <onboarding@resend.dev>`
+- `BREVO_FROM_NAME=AutoPrático`
 - `PUBLIC_URL=http://localhost:3000` (deve mudar para o domínio de produção)
 - `TRUST_PROXY=0` (na Vercel deve ser `1`)
 
-As chaves `GEMINI_API_KEY`, `GROQ_API_KEY`, `RESEND_API_KEY`, `ADMIN_PASSWORD_HASH` e a conta de serviço Firebase são lidas do `.env` original, mas não são copiadas para este ZIP.
+As chaves `GEMINI_API_KEY`, `GROQ_API_KEY`, `BREVO_API_KEY`, `ADMIN_PASSWORD_HASH` e a conta de serviço Firebase são lidas do `.env` original, mas não são copiadas para este ZIP.
+
+Configure no servidor (Vercel e `.env.local`) as variáveis `BREVO_API_KEY`, `BREVO_FROM_EMAIL` e `BREVO_FROM_NAME=AutoPrático`. O endereço remetente deve estar verificado no Brevo. O envio usa `https://api.brevo.com/v3/smtp/email`; envios múltiplos são pedidos individuais com pausa e limite por execução. Falhas de avisos são guardadas no Firestore para reenvio. Nunca use prefixo `NEXT_PUBLIC_` nestas credenciais.
 
 ### Gerar `.env.vercel` com os valores do projecto original
 
@@ -95,9 +97,9 @@ Esta versão foi preparada para runtime Node.js e Firebase Admin SDK. Para prime
 - Nunca use `NEXT_PUBLIC_` para chaves privadas.
 - Não inclua `.env`, `.env.vercel`, JSON de conta de serviço ou credenciais no Git.
 - O ficheiro `.gitignore` exclui esses segredos.
-- Configure HTTPS, domínio de envio Resend verificado e monitorização.
+- Configure HTTPS, remetente de envio Brevo verificado e monitorização.
 - Os textos legais são modelos iniciais, não aconselhamento jurídico nem garantia de conformidade. Preencha operador legal, NIF, morada, contactos, bases legais, retenção, fornecedores/subprocessadores e transferências internacionais antes do lançamento.
 
 ## Testes
 
-Este pacote foi revisto estaticamente contra o último ZIP original. A instalação de dependências/build não foi concluída neste ambiente; execute `npm install` e `npm run build` localmente antes de publicar.
+Foram executados testes simulados da configuração, envio individual, envio individual de vários avisos, destinatário inválido, erro 503 com repetição, remetente não autorizado, aceitação de vinculação com aviso pendente e remoção do aviso após reenvio bem-sucedido. A API real do Brevo não foi chamada. `npm run build` depende de instalar as dependências (`npm install`) neste checkout.

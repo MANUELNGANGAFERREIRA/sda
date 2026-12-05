@@ -1,82 +1,137 @@
 "use strict";
 
-// E-mails do SDA através do Resend (https://resend.com).
-// A chave fica só no servidor (.env → RESEND_API_KEY); nunca vai para o navegador.
-const RESEND_URL = (process.env.RESEND_API_URL || "https://api.resend.com").replace(/\/+$/, "");
+// E-mails do SDA através da API REST do Brevo.
+// Segredos apenas no servidor (.env / variáveis de ambiente).
+const BREVO_URL = "https://api.brevo.com/v3";
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 const esc = value => String(value ?? "").replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
 const fmtDate = iso => { const [y, m, d] = String(iso || "").split("-"); return y && m && d ? `${d}/${m}/${y}` : String(iso || ""); };
 
-function from() { return process.env.RESEND_FROM || "SDA <onboarding@resend.dev>"; }
-function enabled() { return Boolean(process.env.RESEND_API_KEY); }
+function sender() {
+    const email = String(process.env.BREVO_FROM_EMAIL || "").trim();
+    const name = String(process.env.BREVO_FROM_NAME || "AutoPrático").trim();
+    return email ? { name, email } : null;
+}
+function configurationError() {
+    const missing = [!process.env.BREVO_API_KEY && "BREVO_API_KEY", !String(process.env.BREVO_FROM_EMAIL || "").trim() && "BREVO_FROM_EMAIL"];
+    return missing.filter(Boolean);
+}
+function enabled() { return configurationError().length === 0; }
 
-async function post(path, body, attempt = 0) {
-    const response = await fetch(RESEND_URL + path, {
+function classifyError(error) {
+    const status = Number(error?.status || 0);
+    if (error?.name === "TimeoutError" || error?.name === "AbortError") return "timeout";
+    if (error?.name === "TypeError" || /fetch failed|network|socket/i.test(String(error?.message || ""))) return "unavailable";
+    if (status === 401) return "authentication";
+    if (status === 403) return "sender";
+    if (status === 400 && /email|recipient|address|invalid/i.test(String(error?.message || ""))) return "invalid_recipient";
+    if (status === 429) return "rate_limit";
+    if (status >= 500) return "unavailable";
+    return "rejected";
+}
+
+function safeError(error) {
+    const kind = classifyError(error);
+    return ({
+        authentication: "Autenticação Brevo recusada.", sender: "Remetente não autorizado no Brevo.",
+        invalid_recipient: "Endereço de e-mail inválido ou recusado.", rate_limit: "Limite de pedidos do Brevo atingido.",
+        timeout: "Tempo limite ao contactar o Brevo.", unavailable: "Brevo temporariamente indisponível.",
+        rejected: "Brevo recusou o envio."
+    })[kind];
+}
+
+function logError(context, error, to) {
+    const kind = classifyError(error);
+    const detail = String(error?.message || "").replace(/[\r\n]/g, " ").slice(0, 180);
+    console.error(`[e-mail] ${context}: tipo=${kind}, HTTP=${error?.status || "n/a"}${to ? `, destino=${maskEmail(to)}` : ""}, detalhe=${detail}`);
+}
+
+async function post(path, body, attempt = 0, deadline = Date.now() + 45000) {
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) throw Object.assign(new Error("Brevo request deadline exceeded"), { name: "TimeoutError" });
+    const response = await fetch(BREVO_URL + path, {
         method: "POST",
-        headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json" },
+        headers: {
+            "api-key": process.env.BREVO_API_KEY,
+            "Content-Type": "application/json",
+            "Accept": "application/json"
+        },
         body: JSON.stringify(body),
-        signal: AbortSignal.timeout(20000)
+        signal: AbortSignal.timeout(Math.min(20000, remaining))
     });
     const payload = await response.json().catch(() => ({}));
-    if (response.status === 429 && attempt < 2) {   // o Resend limita a ~2 pedidos por segundo
+    if ((response.status === 429 || response.status >= 500) && attempt < 2) {
+        if (deadline - Date.now() < 1500) throw Object.assign(new Error(`Brevo HTTP ${response.status}; retry deadline exceeded`), { name: "TimeoutError", status: response.status });
         const retryAfter = Number(response.headers.get("retry-after"));
-        await wait(Math.min(3000, (Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter * 1000 : 1100 * (attempt + 1))));
-        return post(path, body, attempt + 1);
+        await wait(Math.min(5000, (Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter * 1000 : 1200 * (attempt + 1))));
+        return post(path, body, attempt + 1, deadline);
     }
-    if (!response.ok) throw Object.assign(new Error(payload.message || payload.error || `Resend HTTP ${response.status}`), { status: response.status });
+    if (!response.ok) {
+        const detail = payload.message || payload.code || `Brevo HTTP ${response.status}`;
+        throw Object.assign(new Error(detail), { status: response.status });
+    }
     return payload;
 }
 
 const maskEmail = email => String(email).replace(/^(.).*(@.*)$/, "$1***$2");
 
+function brevoPayload({ to, subject, html, text }) {
+    return {
+        sender: sender(),
+        to: [{ email: String(to).trim() }],
+        subject,
+        htmlContent: html,
+        textContent: text
+    };
+}
+
 async function sendMail({ to, subject, html, text }) {
-    if (!enabled()) { console.warn(`[e-mail] RESEND_API_KEY em falta — não enviado: «${subject}» para ${maskEmail(to)}`); return { skipped: true }; }
+    if (!enabled()) {
+        const missing = configurationError();
+        console.error(`[e-mail] Configuração Brevo incompleta; variáveis em falta: ${missing.join(", ")}.`);
+        return { ok: false, skipped: true, error: "Serviço de e-mail não configurado." };
+    }
     try {
-        const result = await post("/emails", { from: from(), to: [to], subject, html, text });
-        return { ok: true, id: result.id };
+        const result = await post("/smtp/email", brevoPayload({ to, subject, html, text }));
+        console.info(`[e-mail] Brevo aceitou «${subject}» para ${maskEmail(to)}; messageId=${String(result.messageId || "n/a").slice(0, 120)}`);
+        return { ok: true, id: result.messageId };
     } catch (error) {
-        console.error(`[e-mail] falhou «${subject}» para ${maskEmail(to)}: ${error.message}`);
-        return { ok: false, error: error.message };
+        logError(`Brevo falhou «${subject}»`, error, to);
+        return { ok: false, error: safeError(error), category: classifyError(error) };
     }
 }
 
-// Vários e-mails de uma vez (avisos aos alunos). Tenta o envio em lote do Resend (até 100 por pedido);
-// se o lote falhar, tenta um a um (devagar, por causa do limite de ~2 pedidos por segundo) — mas só até
-// INDIVIDUAL_MAX por lote, para a resposta não demorar demais. O resto fica marcado como falhado para
-// a escola tentar mais tarde. Devolve o resultado de cada mensagem, na mesma ordem.
-const INDIVIDUAL_MAX = 12;
-
+// O envio em lote é feito por mensagens individuais para usar o endpoint
+// transacional oficial do Brevo e devolver o resultado de cada aluno.
 async function sendBatch(messages) {
     const results = messages.map(() => ({ ok: false, error: "não enviado" }));
     if (!messages.length) return { results, sent: 0, failed: 0 };
     if (!enabled()) {
-        console.warn(`[e-mail] RESEND_API_KEY em falta — ${messages.length} aviso(s) não enviado(s).`);
-        results.forEach(item => { item.error = "serviço de e-mail não configurado"; });
+        const missing = configurationError();
+        console.error(`[e-mail] Configuração Brevo incompleta; variáveis em falta: ${missing.join(", ")}.`);
+        results.forEach(item => { item.error = "Serviço de e-mail não configurado."; item.category = "configuration"; });
         return { results, sent: 0, failed: messages.length, unavailable: true };
     }
-    for (let i = 0; i < messages.length; i += 100) {
-        const slice = messages.slice(i, i + 100);
-        const payload = slice.map(m => ({ from: from(), to: [m.to], subject: m.subject, html: m.html, text: m.text }));
+    // Limita cada operação serverless e mantém margem entre chamadas individuais.
+    const MAX_PER_BATCH = 20;
+    const deadline = Date.now() + 45000;
+    for (let i = 0; i < Math.min(messages.length, MAX_PER_BATCH) && Date.now() < deadline; i++) {
         try {
-            await post("/emails/batch", payload);
-            slice.forEach((_, j) => { results[i + j] = { ok: true }; });
-        } catch (batchError) {
-            console.error("[e-mail] lote falhou:", batchError.message);
-            const overloaded = batchError.status === 429 || batchError.status >= 500 || batchError.name === "TimeoutError" || batchError.name === "TypeError";
-            let stop = overloaded;      // serviço ocupado/em baixo: não insistir um a um
-            for (let j = 0; j < slice.length; j++) {
-                if (stop || j >= INDIVIDUAL_MAX) { results[i + j] = { ok: false, error: batchError.message }; continue; }
-                try { await post("/emails", payload[j]); results[i + j] = { ok: true }; }
-                catch (error) {
-                    results[i + j] = { ok: false, error: error.message };
-                    if (error.status === 429 || error.status >= 500) stop = true;
-                }
-                await wait(550);
+            const result = await post("/smtp/email", brevoPayload(messages[i]), 0, deadline);
+            results[i] = { ok: true, id: result.messageId };
+            console.info(`[e-mail] Brevo aceitou aviso ${i + 1}/${messages.length} para ${maskEmail(messages[i].to)}; messageId=${String(result.messageId || "n/a").slice(0, 120)}`);
+        } catch (error) {
+            results[i] = { ok: false, error: safeError(error), category: classifyError(error) };
+            logError(`Brevo falhou no aviso ${i + 1}/${messages.length}`, error, messages[i].to);
+            if (error.status === 401 || error.status === 403) {
+                for (let j = i + 1; j < messages.length; j++) results[j] = { ok: false, error: safeError(error), category: classifyError(error) };
+                break;
             }
         }
-        if (i + 100 < messages.length) await wait(600);
+        if (i + 1 < Math.min(messages.length, MAX_PER_BATCH) && Date.now() < deadline) await wait(300);
     }
+    for (let i = 0; i < messages.length; i++) if (!results[i].ok && results[i].error === "não enviado") results[i] = { ok: false, error: "Limite desta tentativa atingido; aviso guardado para reenvio.", category: "deferred" };
     const sent = results.filter(item => item.ok).length;
     return { results, sent, failed: results.length - sent };
 }

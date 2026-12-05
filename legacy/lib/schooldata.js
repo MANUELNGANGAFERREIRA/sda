@@ -131,16 +131,18 @@ module.exports = function createSchoolData(store, auth, billing) {
 
     const NOTICE_KIND = { exam: "Pauta publicada", classes: "Aulas práticas", documents: "Documentos devolvidos", link: "Pedido aceite" };
     const maskEmail = email => String(email).replace(/^(.).*(@.*)$/, "$1***$2");
-    const busyError = text => /429|rate|too many|limit|timeout|tempo|ocupad/i.test(String(text));
+    const busyError = text => /limite|timeout|tempo limite|indisponível/i.test(String(text));
 
     async function saveNotice(school, message, error) {
-        const id = "av-" + sec.randomToken(8).replace(/[^A-Za-z0-9]/g, "x");
+        // Identificador determinístico para a mesma notificação não gerar pendentes duplicados.
+        const id = "av-" + sec.sha256(`${school.id}|${message.meta?.kind || "exam"}|${message.to}|${message.subject}`).slice(0, 40);
         const createdAt = new Date().toISOString();
+        const existing = await store.get("notices", id);
         await store.set("notices", id, {
-            id, schoolId: school.id, schoolCreated: `${school.id}|${createdAt}`, createdAt, attempts: 1, lastTryAt: createdAt,
+            id, schoolId: school.id, schoolCreated: `${school.id}|${existing?.createdAt || createdAt}`, createdAt: existing?.createdAt || createdAt, attempts: (existing?.attempts || 0) + 1, lastTryAt: createdAt,
             kind: message.meta?.kind || "exam", name: message.meta?.name || "", bi: message.meta?.bi || "",
             to: message.to, subject: message.subject, html: message.html, text: message.text,
-            busy: busyError(error), lastError: String(error || "").slice(0, 200)
+            busy: busyError(error), lastError: String(error || "Falha no envio").slice(0, 200)
         });
     }
 
@@ -148,13 +150,27 @@ module.exports = function createSchoolData(store, auth, billing) {
     async function dispatch(school, messages) {
         if (!messages.length) return { total: 0, sent: 0, failed: 0 };
         const out = await mailer.sendBatch(messages.map(({ to, subject, html, text }) => ({ to, subject, html, text })));
-        const failed = messages.map((message, index) => ({ message, result: out.results[index] })).filter(item => !item.result.ok);
-        await Promise.all(failed.map(item => saveNotice(school, item.message, item.result.error)));
-        console.log(`[avisos] ${school.name}: enviados ${out.sent}, pendentes ${failed.length}`);
-        return { total: messages.length, sent: out.sent, failed: failed.length };
+        const failed = messages.map((message, index) => ({ message, result: out.results[index] })).filter(item => !item.result?.ok);
+        const stored = await Promise.all(failed.map(async item => {
+            try { await saveNotice(school, item.message, item.result?.error); return true; }
+            catch (error) { console.error(`[avisos] Falha ao guardar pendente (${item.result?.category || "email"}): ${error.message}`); return false; }
+        }));
+        console.log(`[avisos] ${school.name}: Brevo aceitou ${out.sent}/${messages.length}; pendentes guardados ${stored.filter(Boolean).length}; falhas de armazenamento ${stored.filter(ok => !ok).length}`);
+        return { total: messages.length, sent: out.sent, failed: failed.length, pendingStored: stored.filter(Boolean).length };
     }
 
-    const noticeView = row => ({ id: row.id, kind: NOTICE_KIND[row.kind] || "Aviso", name: row.name, bi: row.bi, to: maskEmail(row.to), createdAt: row.createdAt, attempts: row.attempts || 1, busy: Boolean(row.busy), lastTryAt: row.lastTryAt });
+    function noticeReason(value) {
+        const error = String(value || "").toLowerCase();
+        if (/autentica|credential|unauthorized|401/.test(error)) return "Falha de autenticação do serviço de e-mail.";
+        if (/remetente|sender|403/.test(error)) return "Remetente não autorizado no serviço de e-mail.";
+        if (/endereço|email|recipient|address|400/.test(error)) return "Endereço de e-mail inválido ou recusado.";
+        if (/limite|rate|429/.test(error)) return "Limite de envios atingido.";
+        if (/timeout|tempo limite/.test(error)) return "Tempo limite ao contactar o serviço de e-mail.";
+        if (/indisponível|unavailable|5\d\d/.test(error)) return "Serviço de e-mail temporariamente indisponível.";
+        if (/configura/.test(error)) return "Serviço de e-mail por configurar.";
+        return "Falha no envio. Tente novamente mais tarde.";
+    }
+    const noticeView = row => ({ id: row.id, kind: NOTICE_KIND[row.kind] || "Aviso", name: row.name, bi: row.bi, to: maskEmail(row.to), createdAt: row.createdAt, attempts: row.attempts || 1, busy: Boolean(row.busy), reason: noticeReason(row.lastError), lastTryAt: row.lastTryAt });
     const countNotices = schoolId => store.count("notices", [["schoolId", "==", schoolId]]);
 
     async function listNotices(school) {
@@ -174,7 +190,7 @@ module.exports = function createSchoolData(store, auth, billing) {
         await Promise.all(rows.map((row, index) => out.results[index].ok
             ? store.del("notices", row.id)
             : store.update("notices", row.id, { attempts: (row.attempts || 1) + 1, lastTryAt: now, lastError: String(out.results[index].error || "").slice(0, 200), busy: busyError(out.results[index].error) })));
-        return { sent: out.sent, failed: out.failed, pending: await countNotices(school.id) };
+        return { sent: out.sent, failed: out.failed, pending: await countNotices(school.id), errors: [...new Set(out.results.filter(row => !row.ok).map(row => row.error))] };
     }
 
     /* ---------------- gravação em lote (com cobrança de créditos) ---------------- */

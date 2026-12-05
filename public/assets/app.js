@@ -1968,7 +1968,10 @@ async function decideLink(request, action) {
         const result = await api("POST", `/api/school/links/${encodeURIComponent(request.id)}/${action}`, {});
         if (action === "accept") {
             setCredits(result.credits, result.free);
-            showToast(result.charged ? "Pedido aceite · 1 crédito gasto" : "Pedido aceite", "ok");
+            const accepted = result.charged ? "Pedido aceite · 1 crédito gasto" : "Pedido aceite";
+            if (result.notices?.failed) {
+                showToast(`${accepted}. ${result.notices.pendingStored ? "O e-mail ficou pendente para nova tentativa." : "O e-mail falhou e não foi possível guardar a tentativa."}`, "error");
+            } else showToast(accepted, "ok");
         } else showToast("Pedido recusado", "ok");
     } catch (error) {
         showToast(error.message, "error");
@@ -2003,14 +2006,12 @@ function renderNoticeBanner() {
     const icon = document.createElement("i"); icon.className = "fa-solid fa-envelope-circle-check";
     const text = document.createElement("div");
     const title = document.createElement("strong"); title.textContent = `${count} aluno(s) ainda não receberam o aviso por e-mail`;
-    const body = document.createElement("span"); body.textContent = "O sistema está pesado e não conseguiu enviar tudo. Tente mais tarde em «Avisos pendentes» (hoje ou noutro dia).";
+    const body = document.createElement("span"); body.textContent = "Consulte «Avisos pendentes» para ver o motivo de cada falha e tentar novamente.";
     text.append(title, body);
     const link = document.createElement("a"); link.href = "/escola/avisos"; link.dataset.link = ""; link.className = "btn btn-sm btn-primary pill"; link.textContent = "Ir a Avisos pendentes";
     banner.append(icon, text, link);
     host.insertAdjacentElement("afterend", banner);
 }
-
-const NOTICE_REASON = busy => busy ? "Sistema ocupado (limite de envios)" : "Erro ao enviar";
 
 async function loadNotices() {
     const body = document.getElementById("notices-body");
@@ -2025,7 +2026,7 @@ async function loadNotices() {
         document.getElementById("notices-note").textContent = data.pending ? `${data.pending} aviso(s) por enviar · a mostrar os ${Math.min(data.pending, data.limit)} mais antigos. Ao tentar, enviamos até 20 de cada vez.` : "";
         data.notices.forEach(item => {
             const tr = document.createElement("tr");
-            [item.name, item.bi, item.kind, item.to, new Date(item.createdAt).toLocaleDateString("pt-PT"), String(item.attempts), NOTICE_REASON(item.busy)].forEach(value => { const td = document.createElement("td"); td.textContent = value; tr.appendChild(td); });
+            [item.name, item.bi, item.kind, item.to, new Date(item.createdAt).toLocaleDateString("pt-PT"), String(item.attempts), item.reason].forEach(value => { const td = document.createElement("td"); td.textContent = value; tr.appendChild(td); });
             const actions = document.createElement("td"); actions.className = "text-nowrap";
             actions.appendChild(createActionButton("Tentar enviar", "btn btn-sm btn-secondary", () => retryNotices([item.id])));
             actions.append(" ");
@@ -2048,8 +2049,8 @@ async function retryNotices(ids) {
     showToast("A tentar enviar…", "saving");
     try {
         const result = await api("POST", "/api/school/notices/retry", ids ? { ids } : {});
-        if (result.failed && !result.sent) showToast(`O sistema ainda está pesado: nenhum aviso seguiu. Tente mais tarde. (${result.pending} por enviar)`, "error");
-        else if (result.failed) showToast(`${result.sent} enviado(s); ${result.failed} ainda não seguiram — tente mais tarde. (${result.pending} por enviar)`, "error");
+        if (result.failed && !result.sent) showToast(`${result.errors?.[0] || "Nenhum aviso foi enviado."} ${result.pending} por enviar.`, "error");
+        else if (result.failed) showToast(`${result.sent} enviado(s); ${result.failed} falharam. ${result.errors?.[0] || "Tente novamente mais tarde."} (${result.pending} por enviar)`, "error");
         else showToast(`${result.sent} aviso(s) enviado(s). Faltam ${result.pending}.`, "ok");
     } catch (error) { showToast(error.message, "error"); }
     await loadNotices();
