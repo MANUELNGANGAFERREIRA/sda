@@ -6,6 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
+    "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
     "admin:hash": "node legacy/scripts/admin-hash.js",
     "firestore:check": "node legacy/scripts/firestore-check.js"
   },
