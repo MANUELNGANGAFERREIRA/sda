@@ -1,4 +1,4 @@
-
+versao 
 # AutoPrático — Next.js 16
 
 Migração do módulo web SDA para Next.js App Router. A interface HTML/CSS/JS original mais recente foi preservada em `public/legacy.html` e `public/assets/`; as APIs foram adaptadas para Route Handlers no runtime Node.js.
