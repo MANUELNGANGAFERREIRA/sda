@@ -7,14 +7,15 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { parseEnv } = require("./env");
+const { firestoreRestBackend } = require("./firestore-rest");
 
 const PREFIX = process.env.FIRESTORE_PREFIX ?? "sda_";   // evita colidir com outras apps no mesmo projecto Firebase
 const clone = value => (value === undefined ? undefined : JSON.parse(JSON.stringify(value)));
 
 /* ------------------------------------------------------------------ Firestore */
 
-function firestoreBackend(db, deps = {}) {
-    const col = name => db.collection(PREFIX + name);
+function firestoreBackend(db, deps = {}, prefix = PREFIX) {
+    const col = name => db.collection(prefix + name);
     const FieldValue = () => deps.FieldValue || require("firebase-admin/firestore").FieldValue;
     const isExists = error => error && (error.code === 6 || /already exists/i.test(String(error.message)));
     return {
@@ -210,7 +211,9 @@ function parseServiceAccountInline(raw) {
     const compact = value.replace(/\s+/g, "");
     if (/^[A-Za-z0-9+/=_-]+$/.test(compact)) {
         try {
-            const decoded = Buffer.from(compact.replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("utf8");
+            const standard = compact.replace(/-/g, "+").replace(/_/g, "/");
+            const binary = atob(standard.padEnd(Math.ceil(standard.length / 4) * 4, "="));
+            const decoded = new TextDecoder().decode(Uint8Array.from(binary, char => char.charCodeAt(0)));
             parsed = tryJson(decoded);
             if (parsed && typeof parsed === "object") return parsed;
         } catch { /* valor não é Base64 válido */ }
@@ -251,6 +254,18 @@ function readServiceAccount() {
 
 function createStore(options = {}) {
     if (options.firestore) return firestoreBackend(options.firestore, options.deps);   // usado nos testes
+    const prefix = options.prefix ?? options.cloudflareEnv?.FIRESTORE_PREFIX ?? process.env.FIRESTORE_PREFIX ?? "sda_";
+    if (options.cloudflareEnv) {
+        const env = options.cloudflareEnv;
+        const account = parseServiceAccountInline(env.FIREBASE_SERVICE_ACCOUNT_JSON);
+        if (!account) throw new Error("FIREBASE_SERVICE_ACCOUNT_JSON não contém um JSON/Base64 válido para Firestore REST no Cloudflare Workers.");
+        const required = ["project_id", "client_email", "private_key"];
+        const missing = required.filter(key => !account[key]);
+        if (missing.length) throw new Error(`A conta de serviço Firebase não contém: ${missing.join(", ")}.`);
+        const projectId = env.FIREBASE_PROJECT_ID || account.project_id;
+        console.log(`Base de dados: Firestore REST (${projectId}), colecções com prefixo «${prefix}».`);
+        return firestoreRestBackend(account, projectId, prefix);
+    }
     let account = null;
     try { account = readServiceAccount(); }
     catch (error) {
@@ -263,8 +278,8 @@ function createStore(options = {}) {
         initializeApp({ credential: cert(account), projectId: process.env.FIREBASE_PROJECT_ID || account.project_id });
         const db = getFirestore();
         db.settings({ ignoreUndefinedProperties: true });
-        console.log(`Base de dados: Firestore (${process.env.FIREBASE_PROJECT_ID || account.project_id}), colecções com prefixo «${PREFIX}».`);
-        return firestoreBackend(db);
+        console.log(`Base de dados: Firestore (${process.env.FIREBASE_PROJECT_ID || account.project_id}), colecções com prefixo «${prefix}».`);
+        return firestoreBackend(db, {}, prefix);
     }
     if (process.env.NODE_ENV === "production") {
         throw new Error("Firebase/Firestore não configurado. Defina FIREBASE_SERVICE_ACCOUNT_JSON com a conta de serviço válida na Vercel.");
