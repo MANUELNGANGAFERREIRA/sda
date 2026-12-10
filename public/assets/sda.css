@@ -393,3 +393,15 @@ body.admin-mode .ticker{display:none}
 /* Mantém o conteúdo da rota a ocupar o espaço livre antes do rodapé. */
 #app{flex:1 0 auto}
 
+/* Indicação compacta de BI imediatamente abaixo da linha reconhecida pela IA. */
+.ai-bi-check-row[hidden]{display:none}
+.ai-bi-check-row>td{padding:2px 10px 8px;border-top:0;background:#fff}
+.ai-bi-check-note{display:inline-flex;align-items:center;border-radius:5px;padding:2px 7px;font-size:12px;line-height:1.4}
+.ai-bi-check-note.is-checking{background:#eaf3ff;color:#285b91}
+.ai-bi-check-note.is-exact,.ai-bi-check-note.is-accepted{background:#e9f7ef;color:#14563a}
+.ai-bi-check-note.is-suggestion{background:#fff6dc;color:#765313}
+.ai-bi-check-note.is-none{background:#f1f3f5;color:#59636e}
+.ai-bi-check-note.is-error{background:#fff0ed;color:#8c3b2d}
+.ai-bi-check-option{display:inline-flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin:4px 10px 0 0;font-size:12px;color:#495463}
+.ai-bi-check-accept{padding:2px 7px;font-size:11px}
+

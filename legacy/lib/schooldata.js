@@ -5,6 +5,7 @@
 // créditos só são gastos nas acções ligadas a avisos (publicar pauta, autorizar aulas práticas, aceitar vinculação).
 const sec = require("./security");
 const mailer = require("./mailer");
+const { normalizeBI, trigrams, scoreCandidate } = require("./bi-match");
 
 const ID_RE = /^[A-Za-z0-9_-]{4,64}$/;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -13,6 +14,10 @@ const DOC_STATES = new Set(["aprovado", "pendente", "devolvido"]);
 const NEW_STATES = new Set(["pendente", "autorizado", "devolvido"]);
 const LIST_LIMIT = 10;
 const MAX_BATCH = 200;
+const MAX_BI_CHECK_ROWS = 200;
+const BI_IN_BATCH = 30;
+const MAX_BI_QUERY_CHUNKS = 12;
+const MAX_BI_CANDIDATES = 600;
 const COST = { publish: 1, authorize: 1, link: 1 };
 
 module.exports = function createSchoolData(store, auth, billing) {
@@ -104,6 +109,92 @@ module.exports = function createSchoolData(store, auth, billing) {
     // Só avisamos alunos vinculados (pedido aceite) a esta mesma escola.
     const eligible = (students, school) => students.filter(student => student.email && student.linkStatus === "ativo" && student.schoolId === school.id);
     const studentLink = () => `${sec.publicOrigin()}/aluno/entrar`;
+
+    async function verifyStudentBIs(school, rows) {
+        const startedAt = Date.now();
+        const metrics = { analyzed: rows.length, exact: 0, approximate: 0, ambiguous: 0, candidates: 0, queries: 0, documentsRead: 0 };
+        const results = new Map(rows.map(row => [row.id, { id: row.id, status: "none", matches: [] }]));
+        const normalizedRows = rows.map(row => ({ ...row, biKey: normalizeBI(row.bi) }));
+        const uniqueBIs = [...new Set(normalizedRows.map(row => row.biKey).filter(bi => bi.length >= 3 && bi.length <= 40))];
+        if (!uniqueBIs.length) return { results: [...results.values()], metrics };
+
+        const exactByBI = new Map(uniqueBIs.map(bi => [bi, []]));
+        for (let offset = 0; offset < uniqueBIs.length; offset += BI_IN_BATCH) {
+            const batch = uniqueBIs.slice(offset, offset + BI_IN_BATCH);
+            metrics.queries += 1;
+            const students = await store.query("students", [
+                ["schoolId", "==", school.id], ["linkStatus", "==", "ativo"], ["biKey", "in", batch]
+            ]);
+            metrics.documentsRead += students.length;
+            students.forEach(student => {
+                if (student.schoolId !== school.id || student.linkStatus !== "ativo") return;
+                const bi = normalizeBI(student.biKey || student.bi);
+                if (exactByBI.has(bi)) exactByBI.get(bi).push(student);
+            });
+        }
+
+        const exactRows = new Set();
+        normalizedRows.forEach(row => {
+            if (!row.biKey || row.biKey.length < 3 || row.biKey.length > 40) {
+                results.set(row.id, { id: row.id, status: "invalid", matches: [] });
+                return;
+            }
+            const matches = exactByBI.get(row.biKey) || [];
+            if (!matches.length) return;
+            exactRows.add(row.id);
+            metrics.exact += 1;
+            results.set(row.id, { id: row.id, status: "exact", matches: matches.slice(0, 3).map(student => ({ name: student.name || "", bi: student.bi || student.biKey })) });
+        });
+
+        const unmatched = normalizedRows.filter(row => row.biKey.length >= 3 && row.biKey.length <= 40 && !exactRows.has(row.id));
+        const grams = [...new Set(unmatched.flatMap(row => trigrams(row.biKey)))];
+        const maxQueryGrams = BI_IN_BATCH * MAX_BI_QUERY_CHUNKS;
+        const gramsTruncated = grams.length > maxQueryGrams;
+        const candidateById = new Map();
+        let candidateOverflow = false;
+        for (let offset = 0; offset < Math.min(grams.length, maxQueryGrams); offset += BI_IN_BATCH) {
+            if (candidateById.size >= MAX_BI_CANDIDATES) { candidateOverflow = true; break; }
+            const batch = grams.slice(offset, offset + BI_IN_BATCH);
+            metrics.queries += 1;
+            const students = await store.query("students", [
+                ["schoolId", "==", school.id], ["linkStatus", "==", "ativo"], ["biNgrams", "array-contains-any", batch]
+            ], { limit: MAX_BI_CANDIDATES + 1 });
+            metrics.documentsRead += students.length;
+            if (students.length > MAX_BI_CANDIDATES) candidateOverflow = true;
+            students.forEach(student => {
+                if (student.schoolId === school.id && student.linkStatus === "ativo") candidateById.set(student.id, student);
+            });
+            if (candidateById.size > MAX_BI_CANDIDATES) candidateOverflow = true;
+            if (candidateOverflow) break;
+        }
+        metrics.candidates = candidateById.size;
+
+        unmatched.forEach(row => {
+            if (candidateOverflow || gramsTruncated) {
+                results.set(row.id, { id: row.id, status: "unavailable", matches: [] });
+                return;
+            }
+            const possible = [...candidateById.values()]
+                .map(student => scoreCandidate(row, student))
+                .filter(Boolean)
+                .sort((left, right) => right.score - left.score || left.biDistance - right.biDistance || right.nameSimilarity - left.nameSimilarity);
+            if (!possible.length) return;
+            const ambiguous = possible.length > 1 && (possible[0].score - possible[1].score <= 4);
+            const matches = (ambiguous ? possible.filter(match => possible[0].score - match.score <= 4) : possible.slice(0, 1))
+                .slice(0, 3)
+                .map(({ name, bi, score }) => ({ name, bi, score }));
+            if (ambiguous) {
+                metrics.ambiguous += 1;
+                results.set(row.id, { id: row.id, status: "ambiguous", matches });
+            } else {
+                metrics.approximate += 1;
+                results.set(row.id, { id: row.id, status: "approximate", matches });
+            }
+        });
+        metrics.elapsedMs = Date.now() - startedAt;
+        console.info("[bi-check]", JSON.stringify(metrics));
+        return { results: [...results.values()], metrics };
+    }
 
     async function examMessages(school, changes) {
         const messages = [];
@@ -308,6 +399,21 @@ module.exports = function createSchoolData(store, auth, billing) {
 
             const school = await auth.getSchool(req);
             if (!school) throw fail(401, "Sessão da escola não reconhecida. Inicie sessão novamente.");
+
+            if (pathname === "/api/school/verify-bis" && method === "POST") {
+                const body = await readJson(req, 256 * 1024);
+                if (!body || !Array.isArray(body.rows) || body.rows.length > MAX_BI_CHECK_ROWS) throw fail(400, `Envie uma lista com até ${MAX_BI_CHECK_ROWS} linhas.`);
+                const seenIds = new Set();
+                const rows = body.rows.map((raw, index) => {
+                    if (!raw || typeof raw !== "object" || !ID_RE.test(String(raw.id || ""))) throw fail(400, `Linha ${index + 1}: identificador inválido.`);
+                    if (seenIds.has(raw.id)) throw fail(400, "A lista contém identificadores repetidos.");
+                    seenIds.add(raw.id);
+                    if (typeof raw.name !== "string" || typeof raw.bi !== "string" || raw.name.length > 150 || raw.bi.length > 40) throw fail(400, `Linha ${index + 1}: dados inválidos.`);
+                    return { id: raw.id, nome_aluno: raw.name.trim(), bi: raw.bi.trim() };
+                });
+                const checked = await verifyStudentBIs(school, rows);
+                return ok(200, { results: checked.results });
+            }
 
             if (pathname === "/api/school/data" && method === "GET") {
                 const [records, newStudents, stats, access] = await Promise.all([listWindow("records", school.id, ""), listWindow("newStudents", school.id, ""), schoolStats(school.id), billing.accessFor(school)]);

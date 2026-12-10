@@ -3,6 +3,7 @@
 // Contas, sessões e recuperação de senha — tudo no servidor.
 const sec = require("./security");
 const mailer = require("./mailer");
+const { trigrams } = require("./bi-match");
 
 const SESSION_TTL = 7 * 24 * 3600 * 1000;        // 7 dias, renovável
 const SESSION_MAX = 30 * 24 * 3600 * 1000;       // limite absoluto
@@ -188,7 +189,7 @@ module.exports = function createAuth(store) {
             if (error.code === "exists") throw fail(409, "Já existe uma conta associada a este BI.");
             throw error;
         }
-        const account = { id, name, email, phone, bi, biKey, schoolId: school.id, passwordHash: await sec.hashPassword(body.password), createdAt: nowIso(), failedLogins: 0, lockedUntil: 0, termsAcceptedAt: nowIso(), linkStatus: "pendente", linkedAt: "", nameKey: sec.nameKey(name), schoolBi: `${school.id}|${biKey}` };
+        const account = { id, name, email, phone, bi, biKey, biNgrams: trigrams(biKey), schoolId: school.id, passwordHash: await sec.hashPassword(body.password), createdAt: nowIso(), failedLogins: 0, lockedUntil: 0, termsAcceptedAt: nowIso(), linkStatus: "pendente", linkedAt: "", nameKey: sec.nameKey(name), schoolBi: `${school.id}|${biKey}` };
         await store.set("students", id, account);
         await openSession(req, res, "student", id);
         return { student: await publicStudent(account) };

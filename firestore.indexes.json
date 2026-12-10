@@ -1,0 +1,23 @@
+{
+  "indexes": [
+    {
+      "collectionGroup": "sda_students",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "schoolId", "order": "ASCENDING" },
+        { "fieldPath": "linkStatus", "order": "ASCENDING" },
+        { "fieldPath": "biKey", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "sda_students",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "schoolId", "order": "ASCENDING" },
+        { "fieldPath": "linkStatus", "order": "ASCENDING" },
+        { "fieldPath": "biNgrams", "arrayConfig": "CONTAINS" }
+      ]
+    }
+  ],
+  "fieldOverrides": []
+}

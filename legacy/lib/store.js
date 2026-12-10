@@ -119,7 +119,7 @@ function fileBackend(dir) {
     const schedule = () => { if (!timer) timer = setTimeout(flush, 120); };
     process.on("exit", () => { if (timer) { try { flush(); } catch { /* sem escrita */ } } });
     const table = name => (data[name] ||= {});
-    const compare = (a, op, b) => op === "==" ? a === b : op === "<" ? a < b : op === "<=" ? a <= b : op === ">" ? a > b : op === ">=" ? a >= b : false;
+    const compare = (a, op, b) => op === "==" ? a === b : op === "in" ? Array.isArray(b) && b.includes(a) : op === "array-contains-any" ? Array.isArray(a) && Array.isArray(b) && a.some(value => b.includes(value)) : op === "<" ? a < b : op === "<=" ? a <= b : op === ">" ? a > b : op === ">=" ? a >= b : false;
     return {
         kind: "ficheiro local",
         async get(name, id) { return clone(table(name)[id]) ?? null; },

@@ -20,6 +20,7 @@ let selectedImages = [];
 let currentExtractedStudents = [];
 let pendingStudentsSaved = true;
 let isProcessing = false;
+let isCheckingBI = false;
 
 async function api(method, path, body) {
     let response;
@@ -1460,7 +1461,7 @@ function setProcessingState(on) {
     clearButton.disabled = on;
     fileInput.disabled = on;
     document.getElementById("discard-ai-rows").disabled = on;
-    saveAIStudentsButton.disabled = on || !currentExtractedStudents.length;
+    saveAIStudentsButton.disabled = on || isCheckingBI || !currentExtractedStudents.length;
 }
 
 async function processPauta() {
@@ -1522,6 +1523,7 @@ async function processPauta() {
     stopPhotoProgress();
     setProgress(100, failures.length === total ? "Leitura terminada sem resultados" : "Leitura concluída");
     pendingStudentsSaved = currentExtractedStudents.length === 0;
+    if (currentExtractedStudents.length) await verifyExtractedBIs();
     setProcessingState(false);
     renderAIRows();
 
@@ -1538,6 +1540,77 @@ async function processPauta() {
 }
 
 /* ---------- Lista editável ---------- */
+
+function renderBICheckStatus(container, row) {
+    container.replaceChildren();
+    const check = row.biCheck;
+    const statusRow = container.closest("tr");
+    if (statusRow) statusRow.hidden = !check;
+    if (!check) return;
+    const notes = {
+        checking: ["A verificar BI…", "checking"],
+        exact: ["Aluno encontrado — BI coincide.", "exact"],
+        approximate: ["Possível correspondência encontrada.", "suggestion"],
+        ambiguous: ["Várias correspondências possíveis. Escolha a conta correcta.", "suggestion"],
+        none: ["Nenhuma correspondência encontrada.", "none"],
+        invalid: ["BI incompleto. Não foi possível verificar.", "none"],
+        unavailable: ["Verificação inconclusiva. O aluno pode continuar normalmente.", "error"],
+        error: ["Não foi possível verificar o BI. Pode continuar normalmente.", "error"],
+        accepted: [`BI registado utilizado${check.name ? ` — ${check.name}` : ""}.`, "accepted"]
+    };
+    const [message, tone] = notes[check.status] || notes.error;
+    const label = document.createElement("span");
+    label.className = `ai-bi-check-note is-${tone}`;
+    label.textContent = message;
+    container.appendChild(label);
+
+    if (check.status !== "approximate" && check.status !== "ambiguous") return;
+    (check.matches || []).forEach(candidate => {
+        const option = document.createElement("span");
+        option.className = "ai-bi-check-option";
+        const detail = document.createElement("span");
+        detail.textContent = `${candidate.name || "Aluno"} · BI registado: ${candidate.bi}`;
+        option.appendChild(detail);
+        const accept = createActionButton("Utilizar BI registado", "btn btn-sm btn-outline-primary ai-bi-check-accept", () => {
+            row.numero_bi = candidate.bi;
+            row.biCheck = { status: "accepted", name: candidate.name || "" };
+            pendingStudentsSaved = false;
+            renderAIRows();
+        });
+        option.appendChild(accept);
+        container.appendChild(option);
+    });
+}
+
+async function verifyExtractedBIs() {
+    const rows = currentExtractedStudents.filter(row => row.nome_aluno && row.numero_bi);
+    if (!rows.length) return;
+    const checkedValues = new Map(rows.map(row => [row.id, { name: row.nome_aluno, bi: normalizeBI(row.numero_bi) }]));
+    isCheckingBI = true;
+    rows.forEach(row => { row.biCheck = { status: "checking" }; });
+    renderAIRows();
+    try {
+        const { results = [] } = await api("POST", "/api/school/verify-bis", {
+            rows: rows.map(row => ({ id: row.id, name: row.nome_aluno, bi: row.numero_bi }))
+        });
+        const byId = new Map(results.map(result => [result.id, result]));
+        rows.forEach(row => {
+            const checked = checkedValues.get(row.id);
+            if (!checked || row.nome_aluno !== checked.name || normalizeBI(row.numero_bi) !== checked.bi) return;
+            const result = byId.get(row.id);
+            if (result) row.biCheck = { status: result.status, matches: result.matches || [] };
+        });
+    } catch (error) {
+        console.warn("Não foi possível verificar os BI da pauta:", error.message);
+        rows.forEach(row => {
+            const checked = checkedValues.get(row.id);
+            if (checked && row.nome_aluno === checked.name && normalizeBI(row.numero_bi) === checked.bi) row.biCheck = { status: "error" };
+        });
+    } finally {
+        isCheckingBI = false;
+        renderAIRows();
+    }
+}
 
 function rowFieldInvalid(row, field) {
     if (field === "nome_aluno") return !row.nome_aluno.trim();
@@ -1622,7 +1695,7 @@ function renderAIRows() {
     const has = currentExtractedStudents.length > 0;
     aiResults.classList.toggle("hidden", !has);
     document.getElementById("ai-results-count").textContent = String(currentExtractedStudents.length);
-    saveAIStudentsButton.disabled = !has || isProcessing;
+    saveAIStudentsButton.disabled = !has || isProcessing || isCheckingBI;
     saveAIStudentsButton.textContent = has ? `Registar e publicar pauta (${currentExtractedStudents.length})` : "Registar e publicar pauta";
 
     const columns = [
@@ -1634,6 +1707,12 @@ function renderAIRows() {
     currentExtractedStudents.forEach((row, index) => {
         const tr = document.createElement("tr");
         tr.classList.toggle("is-foreign", isForeign(row));
+        const statusRow = document.createElement("tr");
+        statusRow.className = "ai-bi-check-row";
+        const statusCell = document.createElement("td");
+        statusCell.colSpan = 6;
+        statusCell.setAttribute("aria-live", "polite");
+        statusRow.appendChild(statusCell);
         const number = document.createElement("td");
         number.textContent = String(index + 1);
         tr.appendChild(number);
@@ -1648,6 +1727,10 @@ function renderAIRows() {
             input.classList.toggle("is-bad", rowFieldInvalid(row, field));
             input.addEventListener("input", () => {
                 row[field] = field === "numero_bi" ? input.value.replace(/\s+/g, "").toUpperCase() : input.value;
+                if (field === "numero_bi" || field === "nome_aluno") {
+                    row.biCheck = null;
+                    renderBICheckStatus(statusCell, row);
+                }
                 if (field === "escola") { tr.classList.toggle("is-foreign", isForeign(row)); refreshForeignButton(); }
                 if (field === "numero_bi" && input.value !== row[field]) input.value = row[field];
                 input.classList.toggle("is-bad", rowFieldInvalid(row, field));
@@ -1667,6 +1750,9 @@ function renderAIRows() {
         }));
         tr.appendChild(remove);
         aiResultsBody.appendChild(tr);
+        renderBICheckStatus(statusCell, row);
+        statusRow.hidden = !row.biCheck;
+        aiResultsBody.appendChild(statusRow);
     });
     refreshForeignButton();
     refreshAICreditBar();

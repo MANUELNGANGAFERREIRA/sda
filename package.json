@@ -9,7 +9,8 @@
     "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
     "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
     "admin:hash": "node legacy/scripts/admin-hash.js",
-    "firestore:check": "node legacy/scripts/firestore-check.js"
+    "firestore:check": "node legacy/scripts/firestore-check.js",
+    "firestore:backfill-bi-ngrams": "node legacy/scripts/backfill-bi-ngrams.js"
   },
   "engines": {
     "node": ">=20.9.0"
