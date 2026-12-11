@@ -1,7 +1,7 @@
 "use strict";
 
 // Firestore REST adapter for Cloudflare Workers. It implements the subset of
-// the Admin Firestore API used by the SDA store without eval or Node crypto.
+// the Admin Firestore API used by the RotaCarta store without eval or Node crypto.
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
 const TOKEN_SCOPE = "https://www.googleapis.com/auth/datastore";
 const tokenCache = new Map();

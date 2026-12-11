@@ -1,6 +1,6 @@
 "use strict";
 
-// Planos, pagamentos e administração do SDA — dados no Firestore (via ./store).
+// Planos, pagamentos e administração da RotaCarta — dados no Firestore (via ./store).
 const crypto = require("node:crypto");
 const sec = require("./security");
 
@@ -136,7 +136,7 @@ module.exports = function createBilling(store, auth) {
     // Cobra créditos por uma acção ligada a avisos (publicar pauta, autorizar aulas, aceitar vinculação).
     // Durante o plano gratuito não consome.
     async function charge(school, amount, reason, ref = "") {
-        if (school.suspended) throw fail(403, "A conta da escola está suspensa. Contacte o SDA.");
+        if (school.suspended) throw fail(403, "A conta da escola está suspensa. Contacte a RotaCarta.");
         if (amount <= 0) return { charged: 0, free: false, credits: Number(school.credits || 0) };
         const access = await accessFor(school);
         if (access.freeActive) return { charged: 0, free: true, credits: access.credits };
@@ -222,14 +222,14 @@ module.exports = function createBilling(store, auth) {
         if (facts.kind === "express") {
             const configured = digits(express.phone).slice(-9);
             const ok = Boolean(configured) && facts.phone.slice(-9) === configured;
-            add(ok, "Destinatário (telemóvel Express) corresponde ao SDA");
-            if (!ok) hard.push("O destinatário do comprovativo não corresponde às contas de pagamento do SDA.");
+            add(ok, "Destinatário (telemóvel Express) corresponde à RotaCarta");
+            if (!ok) hard.push("O destinatário do comprovativo não corresponde às contas de pagamento da RotaCarta.");
         } else if (facts.kind === "iban") {
             const ibanOk = Boolean(norm(iban.iban)) && facts.iban === norm(iban.iban);
             const holderOk = Boolean(norm(iban.holder)) && norm(facts.holder) === norm(iban.holder);
-            add(ibanOk, "IBAN do destinatário corresponde ao SDA");
-            add(holderOk, "Nome do destinatário corresponde ao SDA");
-            if (!ibanOk || !holderOk) hard.push("O destinatário do comprovativo não corresponde às contas de pagamento do SDA.");
+            add(ibanOk, "IBAN do destinatário corresponde à RotaCarta");
+            add(holderOk, "Nome do destinatário corresponde à RotaCarta");
+            if (!ibanOk || !holderOk) hard.push("O destinatário do comprovativo não corresponde às contas de pagamento da RotaCarta.");
         } else if (result.status !== "INVALIDO") hard.push("Não foi possível identificar o destinatário no comprovativo.");
 
         add(!usedRef, "Comprovativo ainda não utilizado");
@@ -258,7 +258,7 @@ module.exports = function createBilling(store, auth) {
     function creditOrder(settings, rawCredits) {
         const config = settings.credits;
         const credits = Math.round(Number(rawCredits));
-        if (!(config.unitPrice > 0)) throw fail(409, "O preço dos créditos ainda não foi definido. Contacte o SDA.");
+        if (!(config.unitPrice > 0)) throw fail(409, "O preço dos créditos ainda não foi definido. Contacte a RotaCarta.");
         if (!Number.isFinite(credits) || credits < config.minPurchase) throw fail(400, `A compra mínima é de ${config.minPurchase} créditos.`);
         if (credits > config.maxPurchase) throw fail(400, `A compra máxima é de ${config.maxPurchase} créditos.`);
         return priceFor(credits, config);
@@ -266,7 +266,7 @@ module.exports = function createBilling(store, auth) {
 
     async function submitPayment(school, body) {
         const settings = await getSettings();
-        if (!settingsConfigured(settings)) throw fail(409, "Os dados de pagamento ainda não foram configurados. Contacte o SDA.");
+        if (!settingsConfigured(settings)) throw fail(409, "Os dados de pagamento ainda não foram configurados. Contacte a RotaCarta.");
         const order = creditOrder(settings, body.credits);
         const buffer = Buffer.from(String(body.pdf || "").replace(/^data:application\/pdf;base64,/, ""), "base64");
         if (!buffer.length || buffer.length > MAX_PDF_BYTES) throw fail(400, "O PDF deve ter até 4 MB.");
@@ -501,7 +501,7 @@ module.exports = function createBilling(store, auth) {
                 }
             }
 
-            if (pathname === "/api/admin/settings" && method === "GET") return ok(200, { settings: await getSettings(), verifier: { mode: REMOTE_VERIFIER_URL ? "remoto (com reserva interna)" : "interno (algoritmo MCX do SDA)", url: REMOTE_VERIFIER_URL || "" } });
+            if (pathname === "/api/admin/settings" && method === "GET") return ok(200, { settings: await getSettings(), verifier: { mode: REMOTE_VERIFIER_URL ? "remoto (com reserva interna)" : "interno (algoritmo MCX da RotaCarta)", url: REMOTE_VERIFIER_URL || "" } });
             if (pathname === "/api/admin/settings" && method === "PUT") {
                 const body = await readJson(req, 8192);
                 const clip = (value, max) => String(value || "").trim().slice(0, max);

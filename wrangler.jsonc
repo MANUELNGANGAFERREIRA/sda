@@ -4,6 +4,9 @@
   "compatibility_date": "2025-05-05",
   "compatibility_flags": ["nodejs_compat", "nodejs_compat_populate_process_env"],
   "keep_vars": true,
+  "vars": {
+    "BREVO_FROM_NAME": "RotaCarta"
+  },
   "assets": {
     "directory": ".open-next/assets",
     "binding": "ASSETS"

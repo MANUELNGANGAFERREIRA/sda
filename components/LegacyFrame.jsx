@@ -24,5 +24,5 @@ export default function LegacyFrame() {
     return () => { window.removeEventListener('message', onMessage); window.removeEventListener('popstate', onPop); };
   }, [pathname]);
 
-  return <iframe ref={frame} className="legacy-frame" title="AutoPrático" src={`${pathname}?__legacy=1`} />;
+  return <iframe ref={frame} className="legacy-frame" title="RotaCarta" src={`${pathname}?__legacy=1`} />;
 }

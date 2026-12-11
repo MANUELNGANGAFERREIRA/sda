@@ -1,4 +1,4 @@
-/* SDA · Créditos e pagamento da escola (cliente) */
+/* RotaCarta · Créditos e pagamento da escola (cliente) */
 "use strict";
 
 const billing = { state: null, qty: 0, uploading: false, lastResult: null };
@@ -59,7 +59,7 @@ function applyAccessUi() {
     });
     document.querySelectorAll("[data-plan-lock-text]").forEach(node => {
         node.textContent = schoolAccess.suspended
-            ? "A conta da escola está suspensa. Contacte o SDA."
+            ? "A conta da escola está suspensa. Contacte a RotaCarta."
             : "Sem créditos. Compre créditos para ler pautas com IA e para publicar pautas, autorizar aulas práticas e aceitar pedidos de alunos.";
     });
 }
@@ -110,7 +110,7 @@ function statusBanner() {
     const a = schoolAccess;
     const box = el("div", "plan-status " + (a.active ? "ok" : "off"));
     const text = el("div");
-    if (a.suspended) text.append(el("strong", "", "Conta suspensa"), el("span", "", "Contacte o SDA para regularizar a situação."));
+    if (a.suspended) text.append(el("strong", "", "Conta suspensa"), el("span", "", "Contacte a RotaCarta para regularizar a situação."));
     else if (a.freeActive) text.append(el("strong", "", `Plano gratuito activo até ${fmtDay(a.free.until)}`), el("span", "", `${a.free.daysLeft} dia(s) restante(s). Durante este período nada gasta créditos. Tem ${a.credits} crédito(s) guardados.`));
     else text.append(el("strong", "", `${a.credits} crédito(s) disponíveis`), el("span", "", a.credits > 0 ? "Cada pauta publicada, aluno autorizado para aulas práticas e pedido de vinculação aceite gasta 1 crédito." : "Sem créditos: compre créditos abaixo para publicar pautas, autorizar alunos e aceitar pedidos."));
     box.append(el("i", "fa-solid " + (a.active ? "fa-coins" : "fa-circle-exclamation")), text);
@@ -150,7 +150,7 @@ function renderResult(result) {
     const titles = { approved: "Pagamento confirmado", pending: "Comprovativo em análise manual", rejected: "Comprovativo não aceite" };
     wrap.appendChild(el("h3", "", titles[result.payment.status]));
     if (result.payment.status === "approved") wrap.appendChild(el("p", "", `Foram adicionados ${result.payment.creditsAdded} crédito(s). Saldo actual: ${result.access.credits}.`));
-    else if (result.payment.status === "pending") wrap.appendChild(el("p", "", "O comprovativo foi guardado e será confirmado pelo administrador do SDA. Os créditos entram assim que for aprovado."));
+    else if (result.payment.status === "pending") wrap.appendChild(el("p", "", "O comprovativo foi guardado e será confirmado pela administração da RotaCarta. Os créditos entram assim que for aprovado."));
     (result.payment.reasons || []).forEach(reason => wrap.appendChild(el("p", "reason", reason)));
     wrap.appendChild(renderChecks(result.payment.checks));
     return wrap;
@@ -223,7 +223,7 @@ async function renderPlanPage(keepResult = false) {
     const state = billing.state;
     const keptResult = keepResult && billing.lastResult ? billing.lastResult : null;
     root.replaceChildren();
-    if (state.error) { root.appendChild(el("p", "form-msg err", "Não foi possível ligar ao servidor. Verifique se o SDA está a correr.")); return; }
+    if (state.error) { root.appendChild(el("p", "form-msg err", "Não foi possível ligar ao servidor da RotaCarta.")); return; }
     const pricing = state.pricing;
 
     root.appendChild(statusBanner());
@@ -265,7 +265,7 @@ async function renderPlanPage(keepResult = false) {
     }
 
     /* comprar créditos */
-    const buy = panel("Comprar créditos", pricing && pricing.unitPrice > 0 ? `Cada crédito custa ${fmtKz(pricing.unitPrice)}. Quanto mais comprar, maior o desconto.` : "O preço dos créditos ainda não foi definido pelo SDA.");
+    const buy = panel("Comprar créditos", pricing && pricing.unitPrice > 0 ? `Cada crédito custa ${fmtKz(pricing.unitPrice)}. Quanto mais comprar, maior o desconto.` : "O preço dos créditos ainda não foi definido pela RotaCarta.");
     const info = state.paymentInfo;
     if (pricing && pricing.unitPrice > 0) {
         const quick = [pricing.minPurchase, ...pricing.tiers.map(tier => tier.min)].filter((v, i, all) => all.indexOf(v) === i).slice(0, 5);
@@ -300,7 +300,7 @@ async function renderPlanPage(keepResult = false) {
         const notice = el("div", "notice express-only mb-3");
         notice.append(el("strong", "", "Só aceitamos comprovativos do MULTICAIXA Express"), document.createTextNode(`O pagamento é feito obrigatoriamente pela app MULTICAIXA Express, para o telemóvel Express ou o IBAN abaixo — são as únicas opções. Depois, envie o PDF original do comprovativo, gerado e assinado digitalmente pelo Express (data até ${info?.maxProofAgeDays || 30} dias). O valor pago deve ser exactamente o total. Não aceitamos comprovativos de outras apps ou bancos, capturas de ecrã, fotografias, nem PDFs impressos, convertidos ou editados.`));
         proofSection.appendChild(notice);
-        if (!state.configured) proofSection.appendChild(el("p", "form-msg err", "Os dados de pagamento ainda não foram configurados. Contacte o SDA."));
+        if (!state.configured) proofSection.appendChild(el("p", "form-msg err", "Os dados de pagamento ainda não foram configurados. Contacte a RotaCarta."));
         else {
             const amount = el("p", "mb-2"); amount.append(document.createTextNode("Valor a pagar: "), amountLabel);
             proofSection.appendChild(amount);

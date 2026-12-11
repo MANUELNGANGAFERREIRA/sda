@@ -184,28 +184,70 @@ function isRecordPublished(record) {
 /* ==================== ROTAS / NAVEGAÇÃO ==================== */
 
 const PAGE_TITLES = {
-    "/": "SDA | Sistema Digital de Autoescola",
-    "/sobre": "Sobre | SDA",
-    "/servicos": "Serviços | SDA",
-    "/perguntas-frequentes": "Perguntas frequentes | SDA",
-    "/contactos": "Contactos | SDA",
-    "/termos": "Termos e condições | SDA",
-    "/aluno/entrar": "Portal do Aluno | SDA",
-    "/aluno/registar": "Registo de Aluno | SDA",
-    "/aluno": "Área pessoal do Aluno | SDA",
-    "/escola/entrar": "Acesso da Escola | SDA",
-    "/escola/registar": "Registo de Escola | SDA",
-    "/escola": "Administração da Escola | SDA",
-    "/escola/novos-alunos": "Novos alunos | SDA",
-    "/escola/plano": "Créditos e pagamento | SDA",
-    "/escola/pedidos": "Pedidos de alunos | SDA",
-    "/escola/avisos": "Avisos pendentes | SDA",
-    "/escola/recuperar": "Recuperar senha da escola | SDA",
-    "/aluno/recuperar": "Recuperar senha do aluno | SDA",
-    "/redefinir": "Nova senha | SDA",
-    "/admin": "Administração | SDA",
-    "404": "Página não encontrada | SDA"
+    "/": "RotaCarta | Gestão Digital de Escolas de Condução em Angola",
+    "/sobre": "Sobre a RotaCarta",
+    "/servicos": "Gestão de escolas de condução | RotaCarta",
+    "/perguntas-frequentes": "Perguntas frequentes | RotaCarta",
+    "/contactos": "Contactos | RotaCarta",
+    "/termos": "Termos de utilização | RotaCarta",
+    "/privacidade": "Política de privacidade | RotaCarta",
+    "/cookies": "Política de cookies | RotaCarta",
+    "/aluno/entrar": "Portal do Aluno | RotaCarta",
+    "/aluno/registar": "Registo de Aluno | RotaCarta",
+    "/aluno": "Área pessoal do Aluno | RotaCarta",
+    "/escola/entrar": "Acesso da Escola | RotaCarta",
+    "/escola/registar": "Registo de Escola | RotaCarta",
+    "/escola": "Gestão da Escola | RotaCarta",
+    "/escola/novos-alunos": "Novos alunos | RotaCarta",
+    "/escola/plano": "Créditos e pagamento | RotaCarta",
+    "/escola/pedidos": "Pedidos de alunos | RotaCarta",
+    "/escola/avisos": "Avisos pendentes | RotaCarta",
+    "/escola/recuperar": "Recuperar senha da escola | RotaCarta",
+    "/aluno/recuperar": "Recuperar senha do aluno | RotaCarta",
+    "/redefinir": "Nova senha | RotaCarta",
+    "/admin": "Administração | RotaCarta",
+    "404": "Página não encontrada | RotaCarta"
 };
+
+const PAGE_DESCRIPTIONS = {
+    "/": "A RotaCarta simplifica a gestão de escolas de condução em Angola. Organize alunos, leia pautas de exames, publique resultados e facilite a comunicação com os alunos.",
+    "/sobre": "Conheça a RotaCarta, plataforma digital para gestão de escolas de condução, organização de alunos, pautas de exames e comunicação em Angola.",
+    "/servicos": "Organize alunos, leia pautas de exames, publique resultados e facilite a comunicação entre escolas de condução e alunos com a RotaCarta.",
+    "/perguntas-frequentes": "Respostas sobre contas, códigos de escola, gestão de alunos, pautas e consulta de resultados de exames de condução na RotaCarta.",
+    "/contactos": "Informações de contacto e suporte da plataforma RotaCarta para escolas de condução e alunos em Angola.",
+    "/termos": "Consulte os termos de utilização da plataforma RotaCarta.",
+    "/privacidade": "Saiba como a RotaCarta trata os dados pessoais utilizados no funcionamento da plataforma.",
+    "/cookies": "Informação sobre cookies necessários e armazenamento local usados pela RotaCarta."
+};
+const PAGE_KEYWORDS = {
+    "/": "RotaCarta, RotaCarta Angola, escolas de condução em Angola, gestão de escolas de condução, software para escolas de condução, pautas de exames de condução, portal do aluno",
+    "/sobre": "RotaCarta Angola, gestão de escolas de condução, digitalização de escolas de condução",
+    "/servicos": "software para escolas de condução, sistema de gestão de autoescolas, gestão de exames de condução, pautas de exames de condução",
+    "/perguntas-frequentes": "consulta de pautas de condução, resultados de exames de condução, portal do aluno de condução",
+    "/contactos": "RotaCarta, escolas de condução em Angola",
+    "/termos": "termos de utilização RotaCarta",
+    "/privacidade": "privacidade RotaCarta, dados pessoais",
+    "/cookies": "cookies RotaCarta, armazenamento local"
+};
+
+function updatePageMetadata(path) {
+    const description = PAGE_DESCRIPTIONS[path] || `Área ${PAGE_TITLES[path] || "RotaCarta"}.`;
+    const canonical = `https://rotacarta.com${path === "/" ? "/" : path}`;
+    const setMeta = (selector, content, attribute = "content") => {
+        const element = document.head.querySelector(selector);
+        if (element) element.setAttribute(attribute, content);
+    };
+    document.title = PAGE_TITLES[path] || PAGE_TITLES["404"];
+    setMeta('meta[name="description"]', description);
+    if (PAGE_KEYWORDS[path]) setMeta('meta[name="keywords"]', PAGE_KEYWORDS[path]);
+    setMeta('meta[property="og:title"]', document.title);
+    setMeta('meta[property="og:description"]', description);
+    setMeta('meta[property="og:url"]', canonical);
+    setMeta('meta[name="twitter:title"]', document.title);
+    setMeta('meta[name="twitter:description"]', description);
+    setMeta('link[rel="canonical"]', canonical, "href");
+    setMeta('meta[name="robots"]', path.startsWith("/aluno") || path.startsWith("/escola") || path === "/admin" || path === "/redefinir" ? "noindex,nofollow" : "index,follow");
+}
 
 function currentPath() {
     const path = location.pathname.replace(/\/+$/, "").replace(/\/index\.html$|\/preview\.html$/, "");
@@ -236,7 +278,7 @@ function renderRoute() {
     document.body.classList.toggle("homepage", path === "/");
     if (window.SDA_ADS) { if (path === "/") window.SDA_ADS.enter(); else window.SDA_ADS.leave(); }
     document.body.classList.toggle("admin-mode", path === "/admin");
-    document.title = PAGE_TITLES[path] || PAGE_TITLES["404"];
+    updatePageMetadata(path);
 
     document.querySelectorAll(".site-header .nav-link[data-link]").forEach(link => {
         link.classList.toggle("active", new URL(link.href).pathname === path);
@@ -370,7 +412,7 @@ function renderStudentPending(link) {
     rights.className = "notice mt-3";
     const strong = document.createElement("strong");
     strong.textContent = "É um direito seu ser aceite";
-    rights.append(strong, document.createTextNode("Se já fez o pagamento na escola, o seu pedido deve ser aceite — faz parte do serviço que pagou. A escola cobra-lhe esse serviço e, do valor cobrado, guarda uma parte para carregar créditos no SDA; aceitar o seu pedido custa-lhe apenas 1 crédito. Por isso pode, e deve, pedir que o aceitem já."));
+    rights.append(strong, document.createTextNode("Se já fez o pagamento na escola, o seu pedido deve ser aceite — faz parte do serviço que pagou. A escola cobra-lhe esse serviço e, do valor cobrado, guarda uma parte para carregar créditos na RotaCarta; aceitar o seu pedido custa-lhe apenas 1 crédito. Por isso pode, e deve, pedir que o aceitem já."));
     card.appendChild(rights);
 
     add("h4", "h6 fw-bold mt-4", "O que fazer agora");
@@ -379,7 +421,7 @@ function renderStudentPending(link) {
     ["Vá hoje à escola (ou ligue) e diga: «Aceitem já o meu pedido!».", `Mostre-lhes o seu nome e o código ${link.schoolCode}.`, "Peça que abram a Área da Escola → «Pedidos de alunos» e carreguem em «Aceitar».", "Volte aqui: receberá um e-mail quando aceitarem."].forEach(text => { const li = document.createElement("li"); li.textContent = text; steps.appendChild(li); });
     card.appendChild(steps);
 
-    const message = `Olá! Já me registei no SDA (código ${link.schoolCode}) e já fiz o pagamento na escola. Peço que aceitem já o meu pedido de vinculação em Área da Escola → Pedidos de alunos. Obrigado!`;
+    const message = `Olá! Já me registei na RotaCarta (código ${link.schoolCode}) e já fiz o pagamento na escola. Peço que aceitem já o meu pedido de vinculação em Área da Escola → Pedidos de alunos. Obrigado!`;
     const copy = document.createElement("button");
     copy.type = "button";
     copy.className = "btn btn-primary btn-sm pill mt-2";
@@ -887,7 +929,7 @@ document.getElementById("search-records").addEventListener("input", debounce(asy
 
 function setRecordPublished(id, published) {
     if (published) {
-        const confirmed = window.confirm("Aviso importante\n\nConfirma que os dados desta pauta provêm de uma pauta oficial e que a escola tem autorização para os divulgar? A escola é responsável pelo conteúdo publicado. O SDA funciona apenas como plataforma de consulta.");
+        const confirmed = window.confirm("Aviso importante\n\nConfirma que os dados desta pauta provêm de uma pauta oficial e que a escola tem autorização para os divulgar? A escola é responsável pelo conteúdo publicado. A RotaCarta disponibiliza ferramentas digitais de gestão e consulta.");
         if (!confirmed) return;
     }
     const previous = [...records];
@@ -1898,7 +1940,7 @@ async function showStudentResult(bi, targetId = "student-result") {
 
     const legal = document.createElement("p");
     legal.className = "legal-line";
-    legal.textContent = "Informação publicada pela escola de condução. O SDA é apenas uma plataforma de consulta e não é a fonte original dos dados, não se responsabilizando por erros ou omissões. Confirme sempre junto da escola.";
+    legal.textContent = "Informação publicada pela escola de condução. A RotaCarta disponibiliza ferramentas de gestão e consulta e não é a fonte original dos dados, não se responsabilizando por erros ou omissões. Confirme sempre junto da escola.";
 
     if (studentRecords.length === 0 && !newStudent) {
         container.appendChild(resBox("warn", "Consulta", "Nenhum registo encontrado", "Confirme o número do BI. Se estiver correcto, contacte a escola."));
@@ -1982,7 +2024,7 @@ document.getElementById("export-json").addEventListener("click", async () => {
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = "sda_backup_" + new Date().toISOString().slice(0, 10) + ".json";
+    link.download = "rotacarta_backup_" + new Date().toISOString().slice(0, 10) + ".json";
     document.body.appendChild(link);
     link.click();
     link.remove();

@@ -73,14 +73,14 @@ module.exports = function createAuth(store) {
     async function adminLogin(req, res, password) {
         const ip = sec.clientIp(req);
         if (sec.blocked(`admin-fail:${ip}`, 5, 15 * 60000)) {
-            if (sec.hit(`admin-alert:${ip}`, 1, 3600000)) adminAlert("SDA: tentativas falhadas de acesso de administrador", `Foram bloqueadas tentativas de início de sessão de administrador a partir do IP ${ip} (5 falhas em 15 minutos).`);
+            if (sec.hit(`admin-alert:${ip}`, 1, 3600000)) adminAlert("RotaCarta: tentativas falhadas de acesso de administrador", `Foram bloqueadas tentativas de início de sessão de administrador a partir do IP ${ip} (5 falhas em 15 minutos).`);
             throw fail(429, "Demasiadas tentativas. Aguarde alguns minutos ou recupere a senha.");
         }
         const hash = await adminHash();
         const ok = hash ? await sec.verifyPassword(password, hash) : await sec.dummyVerify(password);
         if (!ok) { sec.hit(`admin-fail:${ip}`, 5, 15 * 60000); throw fail(401, GENERIC_LOGIN_ERROR); }
         await openAdminSession(req, res);
-        adminAlert("SDA: início de sessão de administrador", `Início de sessão de administrador em ${new Date().toLocaleString("pt-PT")}\nIP: ${ip}\nNavegador: ${String(req.headers["user-agent"] || "").slice(0, 120)}\n\nSe não foi você, mude a senha do administrador de imediato.`);
+        adminAlert("RotaCarta: início de sessão de administrador", `Início de sessão de administrador em ${new Date().toLocaleString("pt-PT")}\nIP: ${ip}\nNavegador: ${String(req.headers["user-agent"] || "").slice(0, 120)}\n\nSe não foi você, mude a senha do administrador de imediato.`);
         return { admin: true };
     }
 

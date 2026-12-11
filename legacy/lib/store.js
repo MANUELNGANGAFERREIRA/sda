@@ -1,6 +1,6 @@
 "use strict";
 
-// Camada de armazenamento do SDA.
+// Camada de armazenamento da RotaCarta.
 //  - Firestore (Firebase Admin SDK) quando há credenciais de serviço — modo de produção.
 //  - Ficheiro local (data/store.json) como reserva de desenvolvimento, para o sistema arrancar sem Firebase.
 // O navegador NUNCA fala com o Firestore: tudo passa pelo servidor, e as regras do Firestore ficam em "negar tudo".

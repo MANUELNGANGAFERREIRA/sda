@@ -1,4 +1,4 @@
-/* SDA · Área de administração (só o dono do sistema) */
+/* RotaCarta · Área de administração (só o dono do sistema) */
 "use strict";
 
 const adminUi = { tab: "painel", data: {}, filter: "all", search: "", editingPlan: null, busy: false };
@@ -34,7 +34,7 @@ const ADMIN_TABS = [["painel", "Painel", "fa-chart-line"], ["escolas", "Escolas"
 
 function renderAdminShell() {
     adminRoot().innerHTML = `
-        <div class="area-head"><div><h1>Administração do SDA</h1><p class="mb-0 text-muted">Área reservada ao dono do sistema.</p></div>
+        <div class="area-head"><div><h1>Administração da RotaCarta</h1><p class="mb-0 text-muted">Área reservada ao dono do sistema.</p></div>
         <button id="admin-logout" class="btn btn-sm btn-outline-primary pill">Terminar sessão</button></div>
         <div class="area-nav">${ADMIN_TABS.map(([id, label, icon]) => `<button type="button" data-tab="${id}" class="${adminUi.tab === id ? "active" : ""}"><i class="fa-solid ${icon} me-1"></i>${label}</button>`).join("")}</div>
         <div id="admin-content"><p class="text-muted">A carregar…</p></div>`;
@@ -315,15 +315,15 @@ function drawAds() {
             ${a.slots[name].enabled && a.slots[name].code.trim() ? `<details class="mt-2"><summary class="small">Pré-visualizar o que está guardado</summary><iframe src="/ads/frame/${name}" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox allow-forms" title="Pré-visualização" style="width:100%;height:280px;border:1px dashed #b9c5d3;border-radius:8px;margin-top:6px"></iframe></details>` : ""}
         </div>`;
     document.getElementById("admin-content").innerHTML = `
-        <div class="notice mb-3"><strong>Publicidade na página principal</strong>Os anúncios só aparecem na página principal (nunca nas áreas da escola, do aluno ou de administração) e levam sempre a etiqueta «Publicidade». Posição: os banners ficam entre «Serviços mais pesquisados» e «Sobre o SDA»; os dois espaços de redes ficam a meio da página e antes do rodapé.</div>
+        <div class="notice mb-3"><strong>Publicidade na página principal</strong>Os anúncios só aparecem na página principal (nunca nas áreas da escola, do aluno ou de administração) e levam sempre a etiqueta «Publicidade». Posição: os banners ficam entre «Serviços mais pesquisados» e «Sobre a RotaCarta»; os dois espaços de redes ficam a meio da página e antes do rodapé.</div>
         <div class="panel-box"><div class="ph"><h2>Definições gerais</h2></div>
             <div class="row g-3"><div class="col-md-4"><div class="form-check"><input type="checkbox" id="ad-enabled" class="form-check-input" ${a.enabled ? "checked" : ""}><label class="form-check-label" for="ad-enabled"><strong>Mostrar publicidade no site</strong></label></div></div>
             <div class="col-md-4"><label>Etiqueta</label><input id="ad-label" class="field" maxlength="30" value="${esc(a.label)}"></div>
             <div class="col-md-4"><label>Mudar de banner a cada (segundos)</label><input id="ad-seconds" type="number" min="3" max="30" class="field" value="${esc(a.rotateSeconds)}"></div></div></div>
         ${a.banners.map(bannerCard).join("")}
-        ${slotCard("middle", "Rede de anúncios — a meio da página", "Aparece entre «Sobre o SDA» e «Como funciona».")}
+        ${slotCard("middle", "Rede de anúncios — a meio da página", "Aparece entre «Sobre a RotaCarta» e «Como funciona».")}
         ${slotCard("bottom", "Rede de anúncios — antes do rodapé", "Aparece depois de «Como funciona», mesmo antes do rodapé.")}
-        <div class="notice mb-3"><strong>Como funcionam os códigos das redes</strong>O código corre num quadro isolado (sandbox), sem acesso às contas, sessões ou dados do SDA. Funcionam banners e «native» em quadro. Formatos que precisam de correr na página inteira — popunder, social bar, notificações push — não funcionam neste modo. Registe o domínio do site na rede antes de colar o código e não clique nos seus próprios anúncios (as redes penalizam isso).</div>
+        <div class="notice mb-3"><strong>Como funcionam os códigos das redes</strong>O código corre num quadro isolado (sandbox), sem acesso às contas, sessões ou dados da RotaCarta. Funcionam banners e «native» em quadro. Formatos que precisam de correr na página inteira — popunder, social bar, notificações push — não funcionam neste modo. Registe o domínio do site na rede antes de colar o código e não clique nos seus próprios anúncios (as redes penalizam isso).</div>
         <div class="d-flex gap-2 align-items-center mb-5"><button id="ads-save" class="btn btn-primary" type="button">Guardar publicidade</button><span id="ads-msg" class="small"></span></div>`;
 
     const collect = () => ({

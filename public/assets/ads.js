@@ -1,4 +1,4 @@
-/* SDA · Publicidade na página principal (banners + espaços de redes de anúncios) */
+/* RotaCarta · Publicidade na página principal (banners + espaços de redes de anúncios) */
 "use strict";
 
 (function () {
@@ -89,7 +89,7 @@
         host.classList.remove("hidden");
     }
 
-    // Os códigos das redes de anúncios correm num iframe isolado (sandbox): não acedem à página, às contas nem aos dados do SDA.
+    // Os códigos das redes de anúncios correm num iframe isolado (sandbox): não acedem à página, às contas nem aos dados da RotaCarta.
     function renderSlot(name, labelText) {
         const host = zone(`ad-slot-${name}`);
         if (!host) return;

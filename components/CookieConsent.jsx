@@ -14,7 +14,7 @@ export default function CookieConsent() {
   if (!visible) return null;
   return <aside className="cookie-banner" role="dialog" aria-label="Informação sobre cookies">
     <strong>Cookies e armazenamento local</strong>
-    <p>O AutoPrático utiliza cookies estritamente necessários para manter a sessão iniciada e proteger a conta. Não activamos cookies publicitários nem ferramentas opcionais de análise nesta versão. Esta mensagem guarda apenas a sua preferência de visualização neste dispositivo.</p>
+    <p>A RotaCarta utiliza cookies estritamente necessários para manter a sessão iniciada e proteger a conta. Não activamos cookies publicitários nem ferramentas opcionais de análise nesta versão. Esta mensagem guarda apenas a sua preferência de visualização neste dispositivo.</p>
     <div className="cookie-actions">
       <button onClick={close}>Compreendi</button>
       <a href="/cookies" target="_top">Política de cookies</a>

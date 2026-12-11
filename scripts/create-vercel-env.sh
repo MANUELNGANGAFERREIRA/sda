@@ -10,7 +10,7 @@ if [[ ! -f firebase-service-account.json ]]; then
   exit 1
 fi
 if [[ -z "${1:-}" || "$1" != https://* ]]; then
-  echo "Uso: bash scripts/create-vercel-env.sh https://teu-projecto.vercel.app" >&2
+  echo "Uso: bash scripts/create-vercel-env.sh https://rotacarta.com (depois de configurar o domínio)" >&2
   exit 1
 fi
 
@@ -30,7 +30,7 @@ GOOGLE_APPLICATION_CREDENTIALS=
 ADMIN_PASSWORD=
 GEMINI_MODEL=gemini-3.8-flash
 GROQ_MODEL=qwen/qwen3.8-27b
-BREVO_FROM_NAME=AutoPrático
+BREVO_FROM_NAME=RotaCarta
 MCX_VERIFIER_URL=
 TRUSTED_SIGNER_SHA256=
 MAX_FILE_BYTES=3145728

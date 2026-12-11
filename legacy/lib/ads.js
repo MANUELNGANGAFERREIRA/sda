@@ -221,7 +221,7 @@ ${code}
                 const active = settings.enabled && slot.enabled && slot.code.trim();
                 send(res, active ? 200 : 404, {
                     "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=60",
-                    // O quadro corre num «sandbox»: origem própria isolada, sem acesso à página, às contas ou aos cookies do SDA.
+                    // O quadro corre num «sandbox»: origem própria isolada, sem acesso à página, às contas ou aos cookies da RotaCarta.
                     "Content-Security-Policy": `sandbox ${FRAME_SANDBOX}; frame-ancestors 'self'`,
                     "X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff"
                 }, active ? frameHtml(match[1], slot.code) : "");
