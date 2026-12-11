@@ -119,18 +119,25 @@ module.exports = function createSchoolData(store, auth, billing) {
         if (!uniqueBIs.length) return { results: [...results.values()], metrics };
 
         const exactByBI = new Map(uniqueBIs.map(bi => [bi, []]));
+        let exactReadBudget = MAX_BI_CHECK_ROWS;
+        let exactOverflow = false;
         for (let offset = 0; offset < uniqueBIs.length; offset += BI_IN_BATCH) {
+            const remainingReads = exactReadBudget;
+            if (remainingReads <= 0) { exactOverflow = true; break; }
             const batch = uniqueBIs.slice(offset, offset + BI_IN_BATCH);
             metrics.queries += 1;
             const students = await store.query("students", [
                 ["schoolId", "==", school.id], ["linkStatus", "==", "ativo"], ["biKey", "in", batch]
-            ]);
+            ], { limit: remainingReads + 1 });
             metrics.documentsRead += students.length;
-            students.forEach(student => {
+            if (students.length > remainingReads) exactOverflow = true;
+            exactReadBudget -= Math.min(students.length, remainingReads);
+            students.slice(0, remainingReads).forEach(student => {
                 if (student.schoolId !== school.id || student.linkStatus !== "ativo") return;
                 const bi = normalizeBI(student.biKey || student.bi);
                 if (exactByBI.has(bi)) exactByBI.get(bi).push(student);
             });
+            if (exactOverflow) break;
         }
 
         const exactRows = new Set();
@@ -152,37 +159,61 @@ module.exports = function createSchoolData(store, auth, billing) {
         const gramsTruncated = grams.length > maxQueryGrams;
         const candidateById = new Map();
         let candidateOverflow = false;
+        let fuzzyDocumentsRead = 0;
         for (let offset = 0; offset < Math.min(grams.length, maxQueryGrams); offset += BI_IN_BATCH) {
-            if (candidateById.size >= MAX_BI_CANDIDATES) { candidateOverflow = true; break; }
+            const remainingReads = MAX_BI_CANDIDATES - fuzzyDocumentsRead;
+            if (remainingReads <= 0 || candidateById.size >= MAX_BI_CANDIDATES) { candidateOverflow = true; break; }
             const batch = grams.slice(offset, offset + BI_IN_BATCH);
             metrics.queries += 1;
             const students = await store.query("students", [
                 ["schoolId", "==", school.id], ["linkStatus", "==", "ativo"], ["biNgrams", "array-contains-any", batch]
-            ], { limit: MAX_BI_CANDIDATES + 1 });
+            ], { limit: remainingReads + 1 });
             metrics.documentsRead += students.length;
-            if (students.length > MAX_BI_CANDIDATES) candidateOverflow = true;
+            fuzzyDocumentsRead += Math.min(students.length, remainingReads);
+            if (students.length > remainingReads) candidateOverflow = true;
             students.forEach(student => {
                 if (student.schoolId === school.id && student.linkStatus === "ativo") candidateById.set(student.id, student);
             });
             if (candidateById.size > MAX_BI_CANDIDATES) candidateOverflow = true;
             if (candidateOverflow) break;
         }
+
+        const rankedCandidates = row => [...candidateById.values()]
+            .map(student => scoreCandidate(row, student))
+            .filter(Boolean)
+            .sort((left, right) => right.score - left.score || left.biDistance - right.biDistance || right.nameSimilarity - left.nameSimilarity);
+
+        // Accounts created before biNgrams existed cannot appear in the array
+        // query. If it leaves any row without a plausible BI candidate, perform
+        // one bounded, school-scoped recovery query. The total fuzzy read budget
+        // (including the ngram queries above) remains capped at 600 documents.
+        const needsLegacyRecovery = unmatched.some(row => rankedCandidates(row).length === 0);
+        const remainingRecoveryReads = MAX_BI_CANDIDATES - fuzzyDocumentsRead;
+        if (needsLegacyRecovery && remainingRecoveryReads > 0 && !candidateOverflow) {
+            metrics.queries += 1;
+            const legacyStudents = await store.query("students", [
+                ["schoolId", "==", school.id], ["linkStatus", "==", "ativo"]
+            ], { limit: remainingRecoveryReads + 1 });
+            metrics.documentsRead += legacyStudents.length;
+            if (legacyStudents.length > remainingRecoveryReads) candidateOverflow = true;
+            legacyStudents.slice(0, remainingRecoveryReads).forEach(student => {
+                if (student.schoolId === school.id && student.linkStatus === "ativo") candidateById.set(student.id, student);
+            });
+            if (candidateById.size > MAX_BI_CANDIDATES) candidateOverflow = true;
+        }
         metrics.candidates = candidateById.size;
 
         unmatched.forEach(row => {
-            if (candidateOverflow || gramsTruncated) {
+            if (exactOverflow || candidateOverflow || gramsTruncated) {
                 results.set(row.id, { id: row.id, status: "unavailable", matches: [] });
                 return;
             }
-            const possible = [...candidateById.values()]
-                .map(student => scoreCandidate(row, student))
-                .filter(Boolean)
-                .sort((left, right) => right.score - left.score || left.biDistance - right.biDistance || right.nameSimilarity - left.nameSimilarity);
+            const possible = rankedCandidates(row);
             if (!possible.length) return;
             const ambiguous = possible.length > 1 && (possible[0].score - possible[1].score <= 4);
             const matches = (ambiguous ? possible.filter(match => possible[0].score - match.score <= 4) : possible.slice(0, 1))
                 .slice(0, 3)
-                .map(({ name, bi, score }) => ({ name, bi, score }));
+                .map(({ name, bi, score, biDistance, biSimilarity, confidence }) => ({ name, bi, score, biDistance, biSimilarity, confidence }));
             if (ambiguous) {
                 metrics.ambiguous += 1;
                 results.set(row.id, { id: row.id, status: "ambiguous", matches });

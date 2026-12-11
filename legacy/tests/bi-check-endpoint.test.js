@@ -66,6 +66,35 @@ test("approximate BI returns an explicit candidate; close ties return multiple c
     assert.ok(result.matches.every(candidate => candidate.bi !== input));
 });
 
+test("BI de conta antiga sem biNgrams é recuperado por consulta limitada à escola", async () => {
+    const oldAccount = makeStudent("legacy-account", "school-A", "Manuel Nganga Ferreira", "008991836KS045");
+    delete oldAccount.biNgrams;
+    const otherSchool = makeStudent("other-account", "school-B", "Manuel Nganga Ferreira", "008991836KS045");
+    delete otherSchool.biNgrams;
+    const { queries, post } = harness([oldAccount, otherSchool]);
+    const response = await post({ rows: [{ id: "row-legacy", name: "Nome lido com erro", bi: "008991836SK045" }] });
+    const suggestion = response.body.results[0];
+    assert.equal(suggestion.status, "approximate");
+    assert.equal(suggestion.matches[0].name, "Manuel Nganga Ferreira");
+    assert.equal(suggestion.matches[0].bi, "008991836KS045");
+    assert.equal(suggestion.matches[0].biDistance, 1);
+    assert.ok(queries.some(query => query.filters.length === 2 && query.filters.some(([field]) => field === "schoolId")));
+    assert.ok(queries.every(query => query.filters.some(([field, , value]) => field === "schoolId" && value === "school-A")));
+    assert.ok(queries.every(query => query.options.limit === undefined || query.options.limit <= 601));
+});
+
+test("quatro diferenças no BI encontram candidato e devolvem grau de semelhança", async () => {
+    const { post } = harness([
+        makeStudent("four-diffs", "school-A", "Nome diferente", "008991836KS045")
+    ]);
+    const response = await post({ rows: [{ id: "row-four-diffs", name: "Nome completamente errado", bi: "008991837KT057" }] });
+    const result = response.body.results[0];
+    assert.equal(result.status, "approximate");
+    assert.equal(result.matches[0].biDistance, 4);
+    assert.equal(result.matches[0].biSimilarity, 71);
+    assert.equal(result.matches[0].bi, "008991836KS045");
+});
+
 test("unmatched BI remains a non-blocking no-match result", async () => {
     const { post } = harness([]);
     const response = await post({ rows: [{ id: "row-1", name: "Pessoa sem conta", bi: "005123456LA042" }] });

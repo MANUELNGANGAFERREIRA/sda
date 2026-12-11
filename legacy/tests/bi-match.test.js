@@ -20,6 +20,49 @@ test("Levenshtein reconhece substituição, omissão, adição e caracteres pare
     assert.equal(levenshtein("005123456LA04O", "005123456LA040"), 1);
 });
 
+test("Damerau-Levenshtein trata transposições de letras e números como uma diferença", () => {
+    assert.equal(levenshtein("008991836KS045", "008991836SK045"), 1);
+    assert.equal(levenshtein("008991836KS045", "008991863KS045"), 1);
+    assert.equal(levenshtein("123456", "132456"), 1);
+});
+
+test("aceita 1, 2, 3 e 4 diferenças para BI normal e classifica a confiança", () => {
+    const base = "008991836KS045";
+    const examples = [
+        ["008991836KS046", 1, "muito forte"],
+        ["008991836KT047", 2, "forte"],
+        ["008991837KT047", 3, "possível"],
+        ["008991837KT057", 4, "possível"]
+    ];
+    for (const [bi, distance, confidence] of examples) {
+        assert.equal(levenshtein(base, bi), distance);
+        const matched = scoreCandidate(
+            { name: "Nome completamente diferente", bi: base },
+            { name: "Manuel Nganga Ferreira", bi, biKey: bi }
+        );
+        assert.equal(matched.biDistance, distance);
+        assert.equal(matched.confidence, confidence);
+    }
+});
+
+test("exemplo real de transposição KS/SK é candidato, mesmo sem nome coincidente", () => {
+    const result = scoreCandidate(
+        { name: "Nome lido com erro", bi: "008991836SK045" },
+        { name: "Manuel Nganga Ferreira", bi: "008991836KS045", biKey: "008991836KS045" }
+    );
+    assert.equal(result.biDistance, 1);
+    assert.equal(result.confidence, "muito forte");
+});
+
+test("distância curta é conservadora e BI longo aceita quatro diferenças", () => {
+    assert.equal(scoreCandidate({ name: "Igual", bi: "123456" }, { name: "Igual", bi: "123400" }), null);
+    assert.equal(levenshtein("123456", "123400"), 2);
+    const base = "12345678901234567890";
+    const changed = "92395678901234567801";
+    assert.equal(levenshtein(base, changed), 4);
+    assert.ok(scoreCandidate({ name: "Outro nome", bi: base }, { name: "Registado", bi: changed }));
+});
+
 test("BI idênticos têm correspondência exacta e um erro único pode ser sugerido", () => {
     const student = { name: "Manuel António", bi: "005123456LA042", biKey: "005123456LA042" };
     const exact = scoreCandidate({ nome_aluno: "Manuel Antonio", numero_bi: "005123456LA042" }, student);
@@ -30,9 +73,9 @@ test("BI idênticos têm correspondência exacta e um erro único pode ser suger
     assert.ok(approximate.score > 80);
 });
 
-test("comprimentos muito diferentes e BI sem relação não geram sugestão", () => {
+test("cinco omissões e BI sem relação não geram sugestão", () => {
     const student = { name: "João Pedro", bi: "005123456LA042", biKey: "005123456LA042" };
-    assert.equal(scoreCandidate({ nome_aluno: "Joao Pedro", numero_bi: "005123456LA" }, student), null);
+    assert.equal(scoreCandidate({ nome_aluno: "Joao Pedro", numero_bi: "005123456" }, student), null);
     assert.equal(scoreCandidate({ nome_aluno: "Joao Pedro", numero_bi: "999999999ZZ999" }, student), null);
 });
 
@@ -51,4 +94,19 @@ test("nome semelhante nunca compensa um BI distante", () => {
         { nome_aluno: "João Pedro", numero_bi: "009999999ZZ999" },
         { name: "Joao Pedro", bi: "005123456LA042", biKey: "005123456LA042" }
     ), null);
+});
+
+test("nome igual reforça a ordenação quando o BI também é próximo", () => {
+    const bi = "008991836KS045";
+    const extracted = { name: "Manuel Nganga Ferreira", bi: "008991837KT047" };
+    const sameName = scoreCandidate(extracted, { name: "Manuel Nganga Ferreira", bi });
+    const differentName = scoreCandidate(extracted, { name: "Maria José", bi });
+    assert.equal(sameName.biDistance, 3);
+    assert.ok(sameName.score > differentName.score);
+});
+
+test("omissão e adição são aceites dentro do limite normal", () => {
+    const bi = "008991836KS045";
+    assert.equal(scoreCandidate({ name: "x", bi: "008991836KS04" }, { name: "y", bi }).biDistance, 1);
+    assert.equal(scoreCandidate({ name: "x", bi: "008991836KXS045" }, { name: "y", bi }).biDistance, 1);
 });

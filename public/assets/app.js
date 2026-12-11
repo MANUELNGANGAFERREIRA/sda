@@ -1569,7 +1569,8 @@ function renderBICheckStatus(container, row) {
         const option = document.createElement("span");
         option.className = "ai-bi-check-option";
         const detail = document.createElement("span");
-        detail.textContent = `${candidate.name || "Aluno"} · BI registado: ${candidate.bi}`;
+        const confidence = candidate.confidence || "possível";
+        detail.textContent = `${candidate.name || "Aluno"} · BI lido: ${row.numero_bi} · BI registado: ${candidate.bi} · ${candidate.biDistance} diferença(s), ${candidate.biSimilarity}% de semelhança (${confidence})`;
         option.appendChild(detail);
         const accept = createActionButton("Utilizar BI registado", "btn btn-sm btn-outline-primary ai-bi-check-accept", () => {
             row.numero_bi = candidate.bi;
